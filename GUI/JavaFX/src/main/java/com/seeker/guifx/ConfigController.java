@@ -2,11 +2,14 @@ package com.seeker.guifx;
 
 import com.seeker.collector.common.CollectionSettings;
 import com.seeker.collector.core.CollectionSettingsLoader;
+import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TitledPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -35,11 +38,28 @@ final class ConfigController {
     }
 
     private void buildConfig(ConfigData config) {
-        Stage stage = windows.stage("Config", 900, 1000);
-        stage.setScene(new Scene(configContent(config.rows, config.settings), 900, 1000));
-        stage.setWidth(Math.max(stage.getWidth(), 900));
-        stage.setHeight(Math.max(stage.getHeight(), 1000));
+        Stage stage = windows.stage("Config", 560, 700);
+        TabPane tabs = configContent(config.rows, config.settings);
+        stage.setScene(new Scene(tabs));
         stage.show();
+        ScrollPane collectionScroll = (ScrollPane) collectionPane.getCenter();
+        collectionScroll.getContent().lookupAll(".titled-pane").forEach(node -> {
+            TitledPane pane = (TitledPane) node;
+            pane.setAnimated(false);
+            pane.expandedProperty().addListener((obs, old, expanded) ->
+                    Platform.runLater(() -> fitHeight(stage, tabs)));
+        });
+        tabs.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) ->
+                Platform.runLater(() -> fitHeight(stage, tabs)));
+        stage.widthProperty().addListener((obs, old, width) ->
+                Platform.runLater(() -> fitHeight(stage, tabs)));
+        fitHeight(stage, tabs);
+    }
+
+    private void fitHeight(Stage stage, TabPane tabs) {
+        tabs.applyCss();
+        double decorations = stage.getHeight() - stage.getScene().getHeight();
+        stage.setHeight(Math.ceil(tabs.prefHeight(stage.getScene().getWidth()) + decorations));
     }
 
     TabPane configContent(List<ConfigEntryDto> rows, CollectionSettings settings) {

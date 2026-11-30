@@ -187,7 +187,7 @@ final class CollectionSettingsPane extends VBox {
         grid.addRow(grid.getRowCount(), new Label(label), field(key, value, hint));
     }
     private TextArea locationsField(String value) {
-        var field = new TextArea(value) {
+        var field = new TextArea() {
             private final javafx.scene.text.Text measure = new javafx.scene.text.Text();
 
             @Override public javafx.geometry.Orientation getContentBias() {
@@ -202,10 +202,21 @@ final class CollectionSettingsPane extends VBox {
                 measure.setText(getText().isEmpty() ? " " : getText());
                 measure.setWrappingWidth(width <= 0 ? 0 : Math.max(1, width
                         - border.getLeft() - border.getRight() - padding.getLeft() - padding.getRight()));
-                return Math.ceil(measure.getLayoutBounds().getHeight())
+                // Leave room for the text viewport's pixel rounding.
+                return Math.ceil(measure.getLayoutBounds().getHeight()) + 2
                         + border.getTop() + border.getBottom() + padding.getTop() + padding.getBottom();
             }
         };
+        field.setTextFormatter(new TextFormatter<String>(change -> {
+            String formatted = change.getText().replaceAll(",(?=\\S|$)", ", ");
+            if (!formatted.equals(change.getText())) {
+                change.setText(formatted);
+                int caret = change.getRangeStart() + formatted.length();
+                change.selectRange(caret, caret);
+            }
+            return change;
+        }));
+        field.setText(value);
         field.setId("li-locations");
         field.setWrapText(true);
         field.setPrefColumnCount(1);

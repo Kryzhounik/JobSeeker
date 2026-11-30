@@ -58,7 +58,7 @@ class CollectionSettingsPaneTest {
                 editor.resize(1000, 750);
                 editor.layout();
                 assertTrue(narrowHeight > locations.getHeight());
-                assertEquals(locationText, locations.getText());
+                assertEquals(locationText.replace(",", ", "), locations.getText());
                 assertEquals(List.of(locationText.split(",")), editor.settings().linkedin().locations());
                 locations.setText(String.join(",", saved.linkedin().locations()));
                 editor.resize(780, 750);
