@@ -1,7 +1,11 @@
 # Codex Proxy
 
-This module provides the metered Codex CLI adapter used by the Java workflow.
-Its entry point is `metrics_proxy.py`, a thin adapter for `codex exec`.
+This directory contains JobSeeker's configuration, prompt composition and
+CLI/JPy adapters. Its existing entry point is `metrics_proxy.py`.
+The reusable transport, configuration loader, error/limit handling and usage
+accounting live in [`Tools/codex_proxy`](../../Tools/codex_proxy/README.md).
+JobSeeker prepares its database and supplies settings, working directory,
+database path and diagnostics directory to the shared proxy.
 
 The proxy boundary is transport-only:
 
@@ -13,15 +17,15 @@ The proxy boundary is transport-only:
 settings, and model rates used for usage metrics.
 
 `lean_context = true` strips the generic coding-agent context for proxy calls.
-It uses the short `transport_instructions.md` as the model's base instructions,
+It uses the shared proxy's short `transport_instructions.md` as the model's base instructions,
 omits automatic skills, project instructions and collaboration/permissions/app
 instruction blocks, and disables unused native tools. Runtime sandbox and MCP
 approval settings still apply. The small environment context, including the
 current date and timezone, is retained.
 
 Caller instructions, input, context files and output schema are passed as
-before, as are model, reasoning effort and session continuation. Explicit
-Playwright MCP tools remain available for browser calls. The overrides apply
+before, as are model, reasoning effort and session continuation.
+Caller-configured MCP tools remain available. The overrides apply
 only to this CLI invocation; no global Codex configuration is changed. Set
 `lean_context = false` to restore the previous CLI context for comparison or
 rollback. These settings were verified with Codex CLI 0.159.2; their definitions
@@ -63,27 +67,20 @@ python codex_proxy/metrics_proxy.py
   --thread-id <persisted-thread-id> # omit for the first target input
   --model <model>                   # optional operation override
   --reasoning-effort <effort>       # optional operation override
-  --allow-browser-tools             # Applier: permit Playwright MCP browser tools
-  --browser-cdp-endpoint <url>      # Applier: configure Playwright MCP for a shared browser
+  --tool-instructions <text>       # caller-supplied tool-use instructions
+  --cwd <directory>               # optional working-directory override
+  --codex-args-file <file>         # UTF-8 JSON array of ready Codex CLI arguments
 ```
 
 If either optional override is omitted, that value comes from `config.ini`.
 Overrides apply only to the current invocation and do not change the file.
-Browser tools are prohibited by default for analyzer operations. Applier passes
-`--allow-browser-tools` (or `allow_browser_tools=True` to `run`) to permit only
-Playwright MCP browser tools in its agent instructions. Applier must also pass
-`--browser-cdp-endpoint`; the proxy configures the Playwright MCP server for
-that endpoint for this invocation only. Other operations remain without tools.
-
-Install the browser-tool runtime once from the Seeker project root:
-
-```powershell
-npm ci --prefix Driver/codex_proxy
-```
-
-The proxy starts the installed Playwright MCP script directly with Node.js.
-It does not run npm or npx during application preparation. The dependency
-version is fixed in `package.json` and `package-lock.json`.
+Tools are prohibited by default. A caller that needs tools supplies its own
+`tool_instructions`, ready `codex_args` and, when needed, `cwd`. The proxy does
+not choose tools or construct MCP-server configurations. The optional
+`--codex-args-file` contains the complete argument array as UTF-8 JSON, for example
+`["--config", "mcp_servers.example={command=\"example-tool\"}"]`. Only the file path
+crosses the caller's process-command boundary, preserving nested quotes on Windows.
+Browser-tool installation and configuration belong to [Applier](../../Applier/README.md).
 
 The command writes the final agent response to stdout. It stores only transport
 usage metrics in SQLite.

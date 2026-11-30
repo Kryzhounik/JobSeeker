@@ -17,4 +17,10 @@ public final class ChatEvaluatorAdapter {
             throws Exception {
         return api.evaluate(url);
     }
+
+    @Command(name = "evaluate-text")
+    public GptEvaluation.Result evaluateText(@Parameters(index = "0", arity = "1", paramLabel = "jobId") int jobId)
+            throws Exception {
+        return api.evaluateText(jobId);
+    }
 }

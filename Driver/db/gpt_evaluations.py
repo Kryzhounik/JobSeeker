@@ -21,6 +21,19 @@ def find_job_id(connection: sqlite3.Connection, url: str) -> int | None:
     return None if row is None else int(row[0])
 
 
+def load_job_text(connection: sqlite3.Connection, job_id: int) -> str:
+    row = connection.execute(
+        """SELECT text.readable_text FROM jobs job
+           LEFT JOIN source_job_texts text ON text.source_job_ref = job.source_job_ref
+           WHERE job.id = ?""", (job_id,),
+    ).fetchone()
+    if row is None:
+        raise ValueError(f"Job not found: {job_id}")
+    if row[0] is None or not row[0].strip():
+        raise ValueError(f"Saved vacancy text is empty for job {job_id}")
+    return row[0]
+
+
 def save_evaluation(
     connection: sqlite3.Connection, job_id: int, answer: str, evaluated_at: str,
 ) -> None:
@@ -60,6 +73,8 @@ def execute_request(database: Path, request: dict):
             return find_job_id(connection, request['url'])
         if request['operation'] == 'load':
             return load_evaluation(connection, request['job_id'])
+        if request['operation'] == 'load_job_text':
+            return load_job_text(connection, request['job_id'])
         if request['operation'] == 'save':
             with connection:
                 save_evaluation(connection, request['job_id'], request['answer'], request['evaluated_at'])

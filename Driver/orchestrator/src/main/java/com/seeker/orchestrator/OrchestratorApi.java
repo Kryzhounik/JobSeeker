@@ -289,17 +289,17 @@ public final class OrchestratorApi {
 
     public StageResult jobFacts(String runId, String source, String[] jobIds,
                                 Consumer<ProgressSnapshot> progress) throws UsageLimitExceededException {
-        return jobFacts(runId, source, scopeFromIds(source, jobIds), progress);
+        return jobFacts(runId, scopeFromIds(source, jobIds), progress);
     }
 
-    public StageResult jobFacts(String runId, String source, List<ScopeItem> scope) throws UsageLimitExceededException {
-        return jobFacts(runId, source, scope, ignored -> { });
+    public StageResult jobFacts(String runId, List<ScopeItem> scope) throws UsageLimitExceededException {
+        return jobFacts(runId, scope, ignored -> { });
     }
 
-    public StageResult jobFacts(String runId, String source, List<ScopeItem> scope,
+    public StageResult jobFacts(String runId, List<ScopeItem> scope,
                                 Consumer<ProgressSnapshot> progress) throws UsageLimitExceededException {
         if (scope.isEmpty()) throw new IllegalArgumentException("job-facts scope is empty");
-        source = scopeSource(scope);
+        String source = scopeSource(scope);
         WorkflowProgress.Run run = new WorkflowProgress.Run(progress);
         run.scope(scope);
         run.identify(runId);
@@ -321,18 +321,18 @@ public final class OrchestratorApi {
 
     public StageResult finishAnalysis(String runId, String source, String[] jobIds,
                                       Consumer<ProgressSnapshot> progress) throws UsageLimitExceededException {
-        return finishAnalysis(runId, source, scopeFromIds(source, jobIds), progress);
+        return finishAnalysis(runId, scopeFromIds(source, jobIds), progress);
     }
 
-    public StageResult finishAnalysis(String runId, String source, List<ScopeItem> scope)
+    public StageResult finishAnalysis(String runId, List<ScopeItem> scope)
             throws UsageLimitExceededException {
-        return finishAnalysis(runId, source, scope, ignored -> { });
+        return finishAnalysis(runId, scope, ignored -> { });
     }
 
-    public StageResult finishAnalysis(String runId, String source, List<ScopeItem> scope,
+    public StageResult finishAnalysis(String runId, List<ScopeItem> scope,
                                       Consumer<ProgressSnapshot> progress) throws UsageLimitExceededException {
         if (scope.isEmpty()) throw new IllegalArgumentException("finish-analysis scope is empty");
-        source = scopeSource(scope);
+        String source = scopeSource(scope);
         WorkflowProgress.Run run = new WorkflowProgress.Run(progress);
         run.scope(scope);
         run.identify(runId);

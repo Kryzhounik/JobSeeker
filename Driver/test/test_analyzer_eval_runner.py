@@ -90,6 +90,7 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
 
         tools = self.project / "Tools"
         tools.mkdir()
+        self._copy_project_component(PROJECT_ROOT / "Tools" / "codex_proxy", tools / "codex_proxy")
         shutil.copy2(PROJECT_ROOT / "Tools" / "application_logging.py", tools)
         runtime = {
             "python.home": str(Path(sys.prefix).resolve()),

@@ -111,22 +111,22 @@ public final class DriverApi {
         return orchestrator.resume(runId, progress);
     }
 
-    public StageResult jobFacts(String runId, String source, List<ScopeItem> scope) throws UsageLimitExceededException {
-        return orchestrator.jobFacts(runId, source, scope);
+    public StageResult jobFacts(String runId, List<ScopeItem> scope) throws UsageLimitExceededException {
+        return orchestrator.jobFacts(runId, scope);
     }
 
-    public StageResult jobFacts(String runId, String source, List<ScopeItem> scope,
+    public StageResult jobFacts(String runId, List<ScopeItem> scope,
                                 Consumer<ProgressSnapshot> progress) throws UsageLimitExceededException {
-        return orchestrator.jobFacts(runId, source, scope, progress);
+        return orchestrator.jobFacts(runId, scope, progress);
     }
 
-    public StageResult finishAnalysis(String runId, String source, List<ScopeItem> scope) throws UsageLimitExceededException {
-        return orchestrator.finishAnalysis(runId, source, scope);
+    public StageResult finishAnalysis(String runId, List<ScopeItem> scope) throws UsageLimitExceededException {
+        return orchestrator.finishAnalysis(runId, scope);
     }
 
-    public StageResult finishAnalysis(String runId, String source, List<ScopeItem> scope,
+    public StageResult finishAnalysis(String runId, List<ScopeItem> scope,
                                       Consumer<ProgressSnapshot> progress) throws UsageLimitExceededException {
-        return orchestrator.finishAnalysis(runId, source, scope, progress);
+        return orchestrator.finishAnalysis(runId, scope, progress);
     }
 
     public ApplierRunner.Result prepareApplication(String url)
@@ -145,5 +145,9 @@ public final class DriverApi {
 
     public GptEvaluation.Result evaluateWithChatGPT(String url, int jobId) throws Exception {
         return chatEvaluator.evaluate(url, jobId);
+    }
+
+    public GptEvaluation.Result evaluateTextWithChatGPT(int jobId) throws Exception {
+        return chatEvaluator.evaluateText(jobId);
     }
 }

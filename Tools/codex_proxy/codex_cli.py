@@ -16,9 +16,8 @@ import subprocess
 import time
 from uuid import uuid4
 
-from common.paths import DATA_ROOT
-from codex_proxy.backend import Result
-from codex_proxy.output_schema import codex_schema_file
+from Tools.codex_proxy.backend import Result
+from Tools.codex_proxy.output_schema import codex_schema_file
 
 
 _logger = logging.getLogger(__name__)
@@ -69,9 +68,9 @@ def _redact(text: str) -> str:
     return re.sub(rf"(?im)((?:{keys})\s*[:=]\s*)[^\r\n]*", r"\1[REDACTED]", text)
 
 
-def _save_failure_logs(stdout: str, stderr: str) -> Path:
+def _save_failure_logs(logs_dir: Path, stdout: str, stderr: str) -> Path:
     name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid4().hex[:8]
-    directory = DATA_ROOT / "logs" / "codex" / name
+    directory = logs_dir / name
     directory.mkdir(parents=True)
     (directory / "stdout.log").write_text(_redact(stdout), encoding="utf-8")
     (directory / "stderr.log").write_text(_redact(stderr), encoding="utf-8")
@@ -110,8 +109,9 @@ def call(
     reasoning_effort: str,
     cwd: Path,
     output_schema: Path,
+    logs_dir: Path,
     thread_id: str | None = None,
-    browser_cdp_endpoint: str | None = None,
+    codex_args: tuple[str, ...] = (),
 ) -> Result:
     executable = shutil.which("codex.cmd") or shutil.which("codex")
     if not executable:
@@ -149,25 +149,6 @@ def call(
             configured_args.extend(("--config", f"{key}={json.dumps(value)}"))
         for feature in UNUSED_FEATURES:
             configured_args.extend(("--disable", feature))
-    if browser_cdp_endpoint:
-        node = shutil.which("node")
-        if not node:
-            raise RuntimeError("Node.js was not found on PATH for Playwright MCP.")
-        mcp_script = Path(__file__).resolve().parent / "node_modules/@playwright/mcp/cli.js"
-        if not mcp_script.is_file():
-            raise RuntimeError(
-                "Playwright MCP is not installed. Run npm ci --prefix Driver/codex_proxy "
-                "from the Seeker project root."
-            )
-        args = [str(mcp_script), "--cdp-endpoint", browser_cdp_endpoint]
-        server_config = "{command = " + json.dumps(node) + ", args = [" + ", ".join(
-            json.dumps(value) for value in args
-        ) + "], default_tools_approval_mode = \"approve\", required = true, startup_timeout_sec = 45}"
-        configured_args.extend((
-            "--config",
-            "mcp_servers.playwright=" + server_config,
-        ))
-
     if not thread_id:
         sandbox = config.get("proxy", "sandbox", fallback="").strip()
         sandbox = {
@@ -180,6 +161,8 @@ def call(
         for path in config.get("proxy", "add_dirs", fallback="").split(","):
             if path := path.strip():
                 configured_args.extend(("--add-dir", path))
+
+    configured_args.extend(codex_args)
 
     usage = dict.fromkeys(USAGE_KEYS, 0)
     result_thread_id = thread_id
@@ -242,7 +225,7 @@ def call(
             errors.append(_redact(process.stderr.strip().splitlines()[-1])[:500]
                           if process.stderr.strip() else f"Codex CLI exited with code {process.returncode}.")
         try:
-            errors.append(f"CLI diagnostics: {_save_failure_logs(process.stdout, process.stderr)}")
+            errors.append(f"CLI diagnostics: {_save_failure_logs(logs_dir, process.stdout, process.stderr)}")
         except OSError as error:
             errors.append(f"Cannot save CLI diagnostics: {error}")
 

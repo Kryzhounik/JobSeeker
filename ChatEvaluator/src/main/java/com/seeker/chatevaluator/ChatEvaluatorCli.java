@@ -16,6 +16,7 @@ public final class ChatEvaluatorCli {
     public static int execute(String[] args) {
         var api = new ChatEvaluatorApi(Path.of(System.getProperty("seeker.projectRoot", ".")));
         var commands = new ChatEvaluatorAdapter(api);
+        if (args.length > 0 && "evaluate-text".equals(args[0])) return CliRunner.run(commands, args);
         // Keep the shared API/adapter/CliRunner pattern while preserving
         // the simple CLI input: one URL, without an extra command name.
         return CliRunner.run(commands,

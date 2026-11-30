@@ -63,7 +63,7 @@ class CoverLetterWriterTest {
             var contexts = java.util.stream.IntStream.range(0, command.size() - 1)
                     .filter(i -> command.get(i).equals("--context")).mapToObj(i -> command.get(i + 1)).toList();
             assertEquals(List.of(root.resolve("Data/Profile/resume.txt").toString(), root.resolve("Data/Profile/candidate_context.txt").toString()), contexts);
-            assertFalse(command.contains("--allow-browser-tools"));
+            assertFalse(command.contains("--codex-args-file"));
             assertFalse(command.contains("--model"));
             input.set(Path.of(command.get(command.indexOf("--input") + 1)));
             assertEquals(vacancy, Files.readString(input.get()));

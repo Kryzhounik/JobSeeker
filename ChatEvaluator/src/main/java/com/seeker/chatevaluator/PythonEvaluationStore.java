@@ -50,6 +50,13 @@ final class PythonEvaluationStore implements GptEvaluation.Store {
         call(request);
     }
 
+    String loadJobText(int jobId) throws Exception {
+        JsonObject request = new JsonObject();
+        request.addProperty("operation", "load_job_text");
+        request.addProperty("job_id", jobId);
+        return call(request).getAsString();
+    }
+
     private JsonElement call(JsonObject request) throws Exception {
         Properties runtime = new Properties();
         try (var reader = Files.newBufferedReader(root.resolve(

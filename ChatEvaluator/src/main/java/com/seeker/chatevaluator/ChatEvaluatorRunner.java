@@ -21,7 +21,7 @@ import java.util.HashSet;
 import java.util.Properties;
 import java.util.Set;
 
-/** Sends a vacancy URL to the configured existing ChatGPT conversation. */
+/** Sends a vacancy message to the configured existing ChatGPT conversation. */
 public final class ChatEvaluatorRunner {
     private static final String CHAT_CONFIG = "Data/chat_evaluator/config.properties";
     private static final String LINKEDIN_CONFIG = "Driver/collector/config/linkedin.properties";
@@ -32,6 +32,14 @@ public final class ChatEvaluatorRunner {
     private ChatEvaluatorRunner() { }
 
     static String evaluateInBrowser(Path projectRoot, String vacancyUrl) throws Exception {
+        return evaluateMessage(projectRoot, vacancyUrl, vacancyUrl);
+    }
+
+    static String evaluateTextInBrowser(Path projectRoot, String text) throws Exception {
+        return evaluateMessage(projectRoot, text, null);
+    }
+
+    private static String evaluateMessage(Path projectRoot, String message, String vacancyUrl) throws Exception {
         Path root = projectRoot.toAbsolutePath().normalize();
         Properties chat = load(root.resolve(CHAT_CONFIG));
         String chatUrl = required(chat, "chat.url", root.resolve(CHAT_CONFIG));
@@ -39,7 +47,8 @@ public final class ChatEvaluatorRunner {
         Path profile = root.resolve(ManagedBrowser.LINKEDIN_PROFILE_DIRECTORY);
         String channel = linkedin.getProperty("browserChannel", "chrome").strip();
 
-        boolean availabilityConfirmed = availableViaHttp(() -> LinkedInJobAvailability.fetch(vacancyUrl));
+        boolean availabilityConfirmed = vacancyUrl == null
+                || availableViaHttp(() -> LinkedInJobAvailability.fetch(vacancyUrl));
         try (ManagedBrowser browser = ManagedBrowser.connect(profile, channel)) {
             if (!availabilityConfirmed) requireAvailableVacancyInBrowser(browser, vacancyUrl);
             Page page = findConversation(browser.context().pages(), chatUrl);
@@ -49,7 +58,7 @@ public final class ChatEvaluatorRunner {
             enableFocusEmulation(browser, page);
             page.setDefaultTimeout(30_000);
             prepareConversation(page, chatUrl, openConversation);
-            return sendAndAwait(page, chatUrl, vacancyUrl);
+            return sendAndAwait(page, chatUrl, message);
 
         }
     }
@@ -157,9 +166,9 @@ public final class ChatEvaluatorRunner {
             throw new IOException(stage + ". Complete it manually in the managed browser");
     }
 
-    static String sendAndAwait(Page page, String chatUrl, String vacancyUrl) throws IOException {
+    static String sendAndAwait(Page page, String chatUrl, String message) throws IOException {
         try (var interaction = new BrowserInteraction(page, ChatEvaluatorRunner::conversationData)) {
-            interaction.fill("entering the vacancy URL", ":is(" + COMPOSER_SELECTOR + "):visible", vacancyUrl);
+            interaction.fill("entering the vacancy message", ":is(" + COMPOSER_SELECTOR + "):visible", message);
             List<Turn> before = interaction.await("checking history before sending", BrowserInteraction.ACTION, () -> {
                 requireConversation(page, chatUrl);
                 var state = conversationState(page);
@@ -171,7 +180,7 @@ public final class ChatEvaluatorRunner {
                         : BrowserInteraction.Observation.ready(turns);
             });
             requireConversation(page, chatUrl);
-            interaction.clickOnce("sending the vacancy URL",
+            interaction.clickOnce("sending the vacancy message",
                     "form:has(:is(" + COMPOSER_SELECTOR + ")) button[type='submit']");
             // Confirmation is a separate observation. It never dispatches another action.
             Turn submitted = interaction.await("confirming the new user message (no second submission)",
@@ -181,7 +190,7 @@ public final class ChatEvaluatorRunner {
                 requireNoObstacle(state);
                 List<Turn> turns = turns(state);
                 boolean empty = Boolean.TRUE.equals(state.get("composerEmpty"));
-                Turn turn = submittedTurn(before, turns, vacancyUrl, empty);
+                Turn turn = submittedTurn(before, turns, message, empty);
                 return turn == null ? BrowserInteraction.Observation.pending("", "new message ID not confirmed")
                         : BrowserInteraction.Observation.ready(turn);
             });
@@ -322,7 +331,7 @@ public final class ChatEvaluatorRunner {
                 String assistantId, String response, boolean complete) { }
 
     static Turn submittedTurn(List<Turn> before, List<Turn> current,
-                              String vacancyUrl, boolean composerEmpty) {
+                              String message, boolean composerEmpty) {
         if (!composerEmpty) return null;
         Set<String> priorKeys = new HashSet<>();
         Set<String> priorUsers = new HashSet<>();
@@ -343,9 +352,13 @@ public final class ChatEvaluatorRunner {
             Turn turn = current.get(i);
             if (!turn.key().isBlank() && !turn.userId().isBlank()
                     && !priorKeys.contains(turn.key()) && !priorUsers.contains(turn.userId())
-                    && vacancyUrl.equals(turn.userText())) return turn;
+                    && normalizedMessage(message).equals(normalizedMessage(turn.userText()))) return turn;
         }
         return null;
+    }
+
+    private static String normalizedMessage(String message) {
+        return message.replace("\r\n", "\n").replace('\r', '\n').strip();
     }
 
     static String completedResponse(Turn submitted, List<Turn> before, List<Turn> current) {

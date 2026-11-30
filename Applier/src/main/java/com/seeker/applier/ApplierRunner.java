@@ -201,8 +201,12 @@ public final class ApplierRunner {
         if (!Files.isRegularFile(resumePdf) || !Files.isRegularFile(resumeText)) {
             throw new IOException("Applier resume is missing from Data/Profile.");
         }
-        Path input = Files.createTempFile("seeker-applier-input-", ".json");
+        Path temporaryDirectory = projectRoot.resolve("tmp");
+        Files.createDirectories(temporaryDirectory);
+        Path input = Files.createTempFile(temporaryDirectory, "seeker-applier-input-", ".json");
+        Path codexArgsFile = input.resolveSibling(input.getFileName() + ".codex-args.json");
         try {
+            writePlaywrightMcpArgs(codexArgsFile);
             JSON.writeValue(input.toFile(), JSON.createObjectNode()
                     .put("form_url", formUrl)
                     .put("tab_index", tabIndex)
@@ -217,8 +221,10 @@ public final class ApplierRunner {
                     "--instruction", instruction.toString(),
                     "--input", input.toString(),
                     "--output-schema", schema.toString(),
-                    "--allow-browser-tools",
-                    "--browser-cdp-endpoint", ManagedBrowser.CDP_ENDPOINT,
+                    "--tool-instructions", "Use only Playwright MCP browser tools. "
+                            + "Do not inspect other files, run commands, or write files.",
+                    "--cwd", projectRoot.toString(),
+                    "--codex-args-file", codexArgsFile.toString(),
                     "--context", resumeText.toString(),
                     "--context", candidateProfile.toString()
             ));
@@ -233,8 +239,25 @@ public final class ApplierRunner {
                     result.path("note").asText("Preparation finished; inspect the open form."),
                     result.path("submission_observed").asBoolean(false));
         } finally {
+            Files.deleteIfExists(codexArgsFile);
             Files.deleteIfExists(input);
         }
+    }
+
+    void writePlaywrightMcpArgs(Path file) throws IOException {
+        Files.writeString(file, JSON.writeValueAsString(List.of("--config", playwrightMcpConfig())),
+                StandardCharsets.UTF_8);
+    }
+
+    String playwrightMcpConfig() throws IOException {
+        Path script = projectRoot.resolve("Applier/node_modules/@playwright/mcp/cli.js");
+        if (!Files.isRegularFile(script)) {
+            throw new IOException("Playwright MCP is not installed. Run npm ci --prefix Applier from the project root.");
+        }
+        return "mcp_servers.playwright={command = \"node\", args = ["
+                + JSON.writeValueAsString(script.toString()) + ", \"--cdp-endpoint\", "
+                + JSON.writeValueAsString(ManagedBrowser.CDP_ENDPOINT)
+                + "], default_tools_approval_mode = \"approve\", required = true, startup_timeout_sec = 45}";
     }
 
     private Result runAdapter(Path adapter, int tabIndex, String formUrl) throws IOException, InterruptedException {

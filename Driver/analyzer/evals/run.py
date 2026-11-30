@@ -75,6 +75,7 @@ def prepare(dataset_sql: Path, workspace: Path, project_root: Path) -> dict:
     for source in (project_root / "Driver" / "orchestrator").glob("*.py"):
         shutil.copy2(source, orchestrator / source.name)
     (workspace / "Tools").mkdir()
+    copy_tree(project_root / "Tools" / "codex_proxy", workspace / "Tools" / "codex_proxy")
     shutil.copy2(project_root / "Tools" / "application_logging.py", workspace / "Tools")
     shutil.copytree(project_root / "Data" / "Profile", workspace / "Data" / "Profile")
     for required in ("resume.ini", "Driver/analyzer/filter.ini", "Driver/analyzer/interest.ini"):

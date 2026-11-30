@@ -10,24 +10,26 @@ scoring, or save vacancies.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import json
 from pathlib import Path
 import re
 import sys
-import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+for directory in (ROOT.parent, ROOT):
+    if str(directory) not in sys.path:
+        sys.path.insert(0, str(directory))
 
 from common.paths import DATA_ROOT
-from codex_proxy import codex_cli
-from codex_proxy import metrics
+from Tools.codex_proxy import codex_cli
+from Tools.codex_proxy import metrics_proxy as shared_proxy
+from db.migrate import migrate_database
 from codex_proxy.backend import Result
-from codex_proxy.errors import UsageLimitExceededError, usage_limit_error
+from codex_proxy.errors import UsageLimitExceededError
 from codex_proxy.settings import load
+
+NO_TOOLS = "Do not use tools, inspect other files, run commands, or write files."
 
 
 def _compose_instruction(path: Path, ancestors: tuple[Path, ...] = ()) -> str:
@@ -55,17 +57,12 @@ def cli_prompt(
     input_name: str,
     context_paths: tuple[Path, ...],
     *,
-    allow_browser_tools: bool = False,
+    tool_instructions: str = NO_TOOLS,
 ) -> str:
     """Materialize an explicit operation request for an isolated CLI agent."""
     sections = [
         "Perform exactly one isolated agent operation.",
-        (
-            "Use only Playwright MCP browser tools. Do not inspect other files, "
-            "run commands, or write files."
-            if allow_browser_tools else
-            "Do not use tools, inspect other files, run commands, or write files."
-        ),
+        tool_instructions,
         "Return only the JSON object required by the output schema.",
         f"\nINSTRUCTION ({instruction_path.name}):\n"
         + _compose_instruction(instruction_path),
@@ -82,18 +79,13 @@ def cli_continuation_prompt(
     input_text: str,
     input_name: str,
     *,
-    allow_browser_tools: bool = False,
+    tool_instructions: str = NO_TOOLS,
 ) -> str:
     """Materialize the next input for an existing operation target."""
     return "\n".join((
         "Perform exactly one additional operation in the current target.",
         "Keep using the instruction and contexts established for this target.",
-        (
-            "Use only Playwright MCP browser tools. Do not inspect other files, "
-            "run commands, or write files."
-            if allow_browser_tools else
-            "Do not use tools, inspect other files, run commands, or write files."
-        ),
+        tool_instructions,
         "Return only the JSON object required by the output schema.",
         f"\nINPUT ({input_name}):\n" + input_text,
     ))
@@ -113,61 +105,44 @@ def run(
     model: str | None = None,
     reasoning_effort: str | None = None,
     thread_id: str | None = None,
-    allow_browser_tools: bool = False,
-    browser_cdp_endpoint: str | None = None,
+    tool_instructions: str = NO_TOOLS,
+    cwd: Path | None = None,
+    codex_args: tuple[str, ...] = (),
 ) -> Result:
     """Invoke one CLI instruction and persist only its usage metrics."""
     settings = load(
         model_override=model,
         reasoning_effort_override=reasoning_effort,
     )
-    if allow_browser_tools and not browser_cdp_endpoint:
-        raise ValueError("Browser tools require an explicit Playwright MCP CDP endpoint.")
-    started_at = metrics.now()
-    started = time.monotonic()
-    result = codex_cli.call(
-        config=settings.config,
-        prompt=(
-            cli_continuation_prompt(
-                input_text,
-                input_name,
-                allow_browser_tools=allow_browser_tools,
-            )
-            if thread_id
-            else cli_prompt(
-                instruction_path.resolve(),
-                input_text,
-                input_name,
-                tuple(path.resolve() for path in context_paths),
-                allow_browser_tools=allow_browser_tools,
-            )
-        ),
-        model=settings.model,
-        reasoning_effort=settings.reasoning_effort,
-        cwd=ROOT.parent if allow_browser_tools else ROOT,
-        output_schema=output_schema.resolve(),
-        thread_id=thread_id,
-        browser_cdp_endpoint=browser_cdp_endpoint if allow_browser_tools else None,
+    prompt = (
+        cli_continuation_prompt(
+            input_text,
+            input_name,
+            tool_instructions=tool_instructions,
+        )
+        if thread_id
+        else cli_prompt(
+            instruction_path.resolve(),
+            input_text,
+            input_name,
+            tuple(path.resolve() for path in context_paths),
+            tool_instructions=tool_instructions,
+        )
     )
-    finished_at = metrics.now()
-    metrics.save(
-        db_path=db_path,
+    migrate_database(db_path)
+    return shared_proxy.run(
+        settings=settings,
+        prompt=prompt,
         run_id=run_id,
         operation=operation,
         target=target or input_name,
-        model=settings.model,
-        reasoning_effort=settings.reasoning_effort,
-        rates=settings.rates,
-        started_at=started_at,
-        finished_at=finished_at,
-        duration_ms=round((time.monotonic() - started) * 1000),
-        result=result,
+        db_path=db_path,
+        logs_dir=DATA_ROOT / "logs" / "codex",
+        cwd=cwd if cwd is not None else ROOT,
+        output_schema=output_schema.resolve(),
+        thread_id=thread_id,
+        codex_args=codex_args,
     )
-    if result.exit_code != 0:
-        error = usage_limit_error(result.errors, datetime.fromisoformat(finished_at).astimezone())
-        if error is not None:
-            raise error
-    return result
 
 
 def main() -> None:
@@ -187,8 +162,9 @@ def main() -> None:
     parser.add_argument("--model")
     parser.add_argument("--reasoning-effort")
     parser.add_argument("--json-result", action="store_true", help="Return a structured transport result.")
-    parser.add_argument("--allow-browser-tools", action="store_true")
-    parser.add_argument("--browser-cdp-endpoint")
+    parser.add_argument("--tool-instructions", default=NO_TOOLS)
+    parser.add_argument("--cwd", type=Path)
+    parser.add_argument("--codex-args-file", type=Path)
     parser.add_argument(
         "--thread-id",
         help="Resume this persisted Codex CLI session for the next target input.",
@@ -242,8 +218,10 @@ def run_from_args(args, input_text: str, input_name: str) -> Result:
         model=args.model,
         reasoning_effort=args.reasoning_effort,
         thread_id=args.thread_id,
-        allow_browser_tools=args.allow_browser_tools,
-        browser_cdp_endpoint=args.browser_cdp_endpoint,
+        tool_instructions=args.tool_instructions,
+        cwd=args.cwd,
+        codex_args=tuple(json.loads(args.codex_args_file.read_text(encoding="utf-8")))
+        if args.codex_args_file is not None else (),
     )
 
 

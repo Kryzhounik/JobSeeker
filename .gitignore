@@ -25,7 +25,7 @@ __pycache__/
 *.log
 
 # Local Playwright MCP installation
-/Driver/codex_proxy/node_modules/
+/Applier/node_modules/
 
 # Playwright MCP logs and page snapshots
 .playwright-mcp/

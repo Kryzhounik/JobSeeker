@@ -36,7 +36,7 @@ public final class CollectionService {
     public CollectionReport collectBatch(String runId, CollectionSettings settings, Consumer<ProgressSnapshot> progress) throws IOException {
         Objects.requireNonNull(settings);
         List<String> names = settings.sources();
-        runId += "-" + String.join("-", names);
+        String batchRunId = runId + "-" + String.join("-", names);
         var configs = new LinkedHashMap<String, Object>();
         var limits = new LinkedHashMap<String, Integer>();
         var sinks = new LinkedHashMap<String, CollectionAccumulator>();
@@ -55,15 +55,15 @@ public final class CollectionService {
         for (String name : names) {
             Consumer<ProgressSnapshot> listener = update -> batchProgress.emit(name, update);
             CollectorSource source = name.equals("linkedin")
-                    ? new LinkedInSource(paths, (CollectorConfig)configs.get(name), runId, listener)
-                    : new JustJoinSource((JustJoinConfig)configs.get(name), runId, listener);
+                    ? new LinkedInSource(paths, (CollectorConfig)configs.get(name), batchRunId, listener)
+                    : new JustJoinSource((JustJoinConfig)configs.get(name), batchRunId, listener);
             sources.add(new SourceRun(source, limits.get(name), sinks.get(name)));
         }
         var first = sources.getFirst().source();
         batchProgress.emit(first.source(), first.startingSnapshot("starting", null));
         try (PythonGateway python = new JpyPythonGateway(paths, pythonRuntime)) {
-            python.startRun(runId, Map.of("sources", names, "settings", configs));
-            return runBatch(sources, new VacancyProcessor(python), python, runId, batchProgress, settings,
+            python.startRun(batchRunId, Map.of("sources", names, "settings", configs));
+            return runBatch(sources, new VacancyProcessor(python), python, batchRunId, batchProgress, settings,
                     listener -> new Mailer(paths.driverRoot().getParent()).getRecommendationUrls(listener));
         }
     }

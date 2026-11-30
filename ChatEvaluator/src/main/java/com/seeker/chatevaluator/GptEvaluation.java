@@ -6,7 +6,7 @@ import java.time.Instant;
 public final class GptEvaluation {
     @FunctionalInterface
     public interface Evaluator {
-        String evaluate(String url) throws Exception;
+        String evaluate(String message) throws Exception;
     }
 
     public interface Store {
@@ -46,7 +46,12 @@ public final class GptEvaluation {
             Result previous = store.load(jobId);
             if (previous != null) return previous;
         }
-        String answer = evaluator.evaluate(url);
+        return runFresh(url, jobId);
+    }
+
+    /** Explicit replacement: always submit a new message, preserving the old answer on failure. */
+    Result runFresh(String message, Integer jobId) throws Exception {
+        String answer = evaluator.evaluate(message);
         String evaluatedAt = Instant.now().toString();
         if (jobId != null) {
             try {

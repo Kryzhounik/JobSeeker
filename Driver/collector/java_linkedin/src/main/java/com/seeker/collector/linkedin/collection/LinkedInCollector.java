@@ -244,9 +244,10 @@ final class LinkedInCollector {
     }
 
     private ProcessResult operate(
-            Preview preview,
+            Preview initialPreview,
             MaterializedPage materialized
     ) {
+        Preview preview = initialPreview;
         currentUrl = preview.sourceUrl();
         boolean processing = false;
         try {

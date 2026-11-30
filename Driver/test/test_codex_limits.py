@@ -53,10 +53,11 @@ class CodexLimitsTest(unittest.TestCase):
             self.assertEqual(json.loads(bridge.call("operation_module", "operation", '["thread-1"]')),
                              {"result": "thread-1"})
 
-    @patch("codex_proxy.metrics_proxy.metrics.save")
+    @patch("codex_proxy.metrics_proxy.migrate_database")
+    @patch("Tools.codex_proxy.metrics.save")
     @patch("codex_proxy.metrics_proxy.cli_prompt", return_value="PROMPT")
     @patch("codex_proxy.metrics_proxy.codex_cli.call")
-    def test_metered_call_records_usage_before_raising_limit(self, invoke, unused_prompt, save):
+    def test_metered_call_records_usage_before_raising_limit(self, invoke, unused_prompt, save, migrate):
         invoke.return_value = Result(["codex", "exec"], 1, "thread-1", "", {
             "input_tokens": 0, "cached_input_tokens": 0, "output_tokens": 0, "reasoning_output_tokens": 0,
         }, [json.dumps({"type": "error", "message": "You've hit your usage limit. Try again at 3:20 PM."})])
@@ -64,6 +65,7 @@ class CodexLimitsTest(unittest.TestCase):
             metrics_proxy.run(run_id="run-1", operation="job_facts", target="1",
                               instruction_path=Path("instruction.md"), input_text="{}", input_name="1.json",
                               context_paths=(), output_schema=Path("schema.json"))
+        migrate.assert_called_once()
         save.assert_called_once()
         self.assertEqual(save.call_args.kwargs["result"].exit_code, 1)
 

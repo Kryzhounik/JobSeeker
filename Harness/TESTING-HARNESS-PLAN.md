@@ -3,8 +3,8 @@
 **Status:** draft plan for further refinement, not approved architecture or
 authorization to begin implementation.
 
-This plan builds on the [autonomous Development Harness idea](autonomous-development-harness-idea.md)
-and its [incremental implementation strategy](development-harness-implementation-strategy.md).
+This plan builds on the [autonomous Development Harness idea](../docs/ideas/autonomous-development-harness-idea.md)
+and its [incremental implementation strategy](../docs/ideas/development-harness-implementation-strategy.md).
 
 ## Stage 1. Adapt Codex Proxy
 
@@ -113,7 +113,7 @@ Identify which tasks within the testing component can be handled by cheaper mode
 ## Stage 8. Experiment with Black-box / White-box Testing
 
 Using the selected implementation, conduct the experiments described in
-[black-box-white-box-testing-idea.md](black-box-white-box-testing-idea.md).
+[black-box-white-box-testing-idea.md](../docs/ideas/black-box-white-box-testing-idea.md).
 
 Reuse the same benchmarks where possible.
 

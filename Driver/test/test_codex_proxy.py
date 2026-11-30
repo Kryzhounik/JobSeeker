@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+from configparser import ConfigParser
 from pathlib import Path
 import sqlite3
 import json
@@ -18,12 +19,13 @@ if str(DRIVER_ROOT) not in sys.path:
     sys.path.insert(0, str(DRIVER_ROOT))
 
 from codex_proxy.backend import Result
-from codex_proxy import codex_cli
+from Tools.codex_proxy import codex_cli
 from codex_proxy.metrics_proxy import cli_continuation_prompt
 from codex_proxy.metrics_proxy import cli_prompt
-from codex_proxy.metrics import save
+from Tools.codex_proxy.metrics import save
 from codex_proxy.output_schema import codex_schema
 from codex_proxy.settings import load
+from db.migrate import migrate_database
 
 
 def usage_result(
@@ -66,7 +68,7 @@ class CodexProxyTest(unittest.TestCase):
         overrides = cli_config_overrides(command)
         self.assertEqual(
             Path(overrides["model_instructions_file"]),
-            DRIVER_ROOT / "codex_proxy" / "transport_instructions.md",
+            DRIVER_ROOT.parent / "Tools" / "codex_proxy" / "transport_instructions.md",
         )
         for key, expected in {
             "skills.include_instructions": False,
@@ -142,15 +144,16 @@ class CodexProxyTest(unittest.TestCase):
             self.assertIn('{"title":"Backend"}', prompt)
             self.assertIn("CANDIDATE PROFILE", prompt)
             self.assertIn("Do not use tools", prompt)
+            self.assertNotIn("CALLER TOOL RULES", prompt)
 
             browser_prompt = cli_prompt(
                 instruction,
                 '{"title":"Backend"}',
                 "stdin",
                 (context,),
-                allow_browser_tools=True,
+                tool_instructions="CALLER TOOL RULES",
             )
-            self.assertIn("Use only Playwright MCP browser tools", browser_prompt)
+            self.assertIn("CALLER TOOL RULES", browser_prompt)
             self.assertNotIn("Do not use tools", browser_prompt)
 
     def test_cli_prompt_composes_nested_includes_only_in_instructions(self) -> None:
@@ -215,13 +218,13 @@ class CodexProxyTest(unittest.TestCase):
         browser_prompt = cli_continuation_prompt(
             '{"job_id":"2"}',
             "linkedin-2.json",
-            allow_browser_tools=True,
+            tool_instructions="CALLER TOOL RULES",
         )
-        self.assertIn("Use only Playwright MCP browser tools", browser_prompt)
+        self.assertIn("CALLER TOOL RULES", browser_prompt)
         self.assertNotIn("Do not use tools", browser_prompt)
 
-    @patch("codex_proxy.codex_cli.shutil.which", return_value="codex")
-    @patch("codex_proxy.codex_cli.subprocess.run")
+    @patch("Tools.codex_proxy.codex_cli.shutil.which", return_value="codex")
+    @patch("Tools.codex_proxy.codex_cli.subprocess.run")
     def test_failed_cli_preserves_full_diagnostics_without_credentials(self, process_run, unused_which) -> None:
         response = {"type": "http.response", "status": 429, "request_id": "req-test", "headers": {
             "Authorization": "Bearer fake-bearer-secret", "Retry-After": "9",
@@ -235,11 +238,11 @@ class CodexProxyTest(unittest.TestCase):
         process_run.return_value = SimpleNamespace(returncode=1, stdout=output, stderr=stderr)
         settings = load()
         with tempfile.TemporaryDirectory() as directory, \
-                patch.object(codex_cli, "DATA_ROOT", Path(directory)), \
                 patch.dict(os.environ, {"OPENAI_API_KEY": "fake-env-secret", "RUST_LOG": "info"}):
             result = codex_cli.call(
                 config=settings.config, prompt="PROMPT", model=settings.model,
                 reasoning_effort=settings.reasoning_effort, cwd=DRIVER_ROOT,
+                logs_dir=Path(directory) / "logs" / "codex",
                 output_schema=DRIVER_ROOT / "contracts/job_analysis.schema.json",
             )
             log = next(Path(directory).glob("logs/codex/*"))
@@ -258,22 +261,23 @@ class CodexProxyTest(unittest.TestCase):
             self.assertEqual(os.environ["RUST_LOG"], "info")
             self.assertEqual(process_run.call_count, 1)
 
-    @patch("codex_proxy.codex_cli.shutil.which", return_value="codex")
-    @patch("codex_proxy.codex_cli.subprocess.run")
+    @patch("Tools.codex_proxy.codex_cli.shutil.which", return_value="codex")
+    @patch("Tools.codex_proxy.codex_cli.subprocess.run")
     def test_successful_cli_does_not_save_debug_logs_or_error_text(self, process_run, unused_which) -> None:
         process_run.return_value = SimpleNamespace(returncode=0, stdout="", stderr="DEBUG transport details")
         settings = load()
-        with tempfile.TemporaryDirectory() as directory, patch.object(codex_cli, "DATA_ROOT", Path(directory)):
+        with tempfile.TemporaryDirectory() as directory:
             result = codex_cli.call(
                 config=settings.config, prompt="PROMPT", model=settings.model,
                 reasoning_effort=settings.reasoning_effort, cwd=DRIVER_ROOT,
+                logs_dir=Path(directory) / "logs" / "codex",
                 output_schema=DRIVER_ROOT / "contracts/job_analysis.schema.json",
             )
             self.assertFalse((Path(directory) / "logs").exists())
             self.assertEqual(result.errors, [])
 
-    @patch("codex_proxy.codex_cli.shutil.which", return_value="codex")
-    @patch("codex_proxy.codex_cli.subprocess.run")
+    @patch("Tools.codex_proxy.codex_cli.shutil.which", return_value="codex")
+    @patch("Tools.codex_proxy.codex_cli.subprocess.run")
     def test_cli_starts_persisted_session(self, process_run, unused_which) -> None:
         process_run.return_value = SimpleNamespace(
             returncode=0,
@@ -293,6 +297,7 @@ class CodexProxyTest(unittest.TestCase):
             model=settings.model,
             reasoning_effort=settings.reasoning_effort,
             cwd=DRIVER_ROOT,
+            logs_dir=Path("unused-codex-test-logs"),
             output_schema=DRIVER_ROOT / "contracts" / "job_analysis.schema.json",
         )
 
@@ -310,8 +315,8 @@ class CodexProxyTest(unittest.TestCase):
         )
         self.assertEqual(result.thread_id, "thread-1")
 
-    @patch("codex_proxy.codex_cli.shutil.which", return_value="codex")
-    @patch("codex_proxy.codex_cli.subprocess.run")
+    @patch("Tools.codex_proxy.codex_cli.shutil.which", return_value="codex")
+    @patch("Tools.codex_proxy.codex_cli.subprocess.run")
     def test_cli_resumes_persisted_session(self, process_run, unused_which) -> None:
         process_run.return_value = SimpleNamespace(
             returncode=0,
@@ -330,6 +335,7 @@ class CodexProxyTest(unittest.TestCase):
             model=settings.model,
             reasoning_effort=settings.reasoning_effort,
             cwd=DRIVER_ROOT,
+            logs_dir=Path("unused-codex-test-logs"),
             output_schema=DRIVER_ROOT / "contracts" / "job_analysis.schema.json",
             thread_id="thread-1",
         )
@@ -347,8 +353,8 @@ class CodexProxyTest(unittest.TestCase):
         )
         self.assertEqual(result.thread_id, "thread-1")
 
-    @patch("codex_proxy.codex_cli.shutil.which", return_value="codex")
-    @patch("codex_proxy.codex_cli.subprocess.run")
+    @patch("Tools.codex_proxy.codex_cli.shutil.which", return_value="codex")
+    @patch("Tools.codex_proxy.codex_cli.subprocess.run")
     def test_cli_lean_context_can_be_disabled_for_initial_and_resumed_calls(
         self, process_run, unused_which,
     ) -> None:
@@ -364,6 +370,7 @@ class CodexProxyTest(unittest.TestCase):
                     model=settings.model,
                     reasoning_effort=settings.reasoning_effort,
                     cwd=DRIVER_ROOT,
+                    logs_dir=Path("unused-codex-test-logs"),
                     output_schema=DRIVER_ROOT / "contracts" / "job_analysis.schema.json",
                     thread_id=thread_id,
                 )
@@ -374,45 +381,72 @@ class CodexProxyTest(unittest.TestCase):
                 self.assertEqual(process_run.call_args.kwargs["input"], "BUSINESS PROMPT")
                 self.assertEqual("resume" in command, thread_id is not None)
 
-    @patch("codex_proxy.codex_cli.shutil.which")
-    @patch("codex_proxy.codex_cli.subprocess.run")
-    def test_browser_mcp_starts_installed_script_without_npm(self, process_run, which) -> None:
-        which.side_effect = lambda name: {"codex.cmd": "codex", "node": "node"}.get(name)
+    @patch("Tools.codex_proxy.codex_cli.shutil.which", return_value="codex")
+    @patch("Tools.codex_proxy.codex_cli.subprocess.run")
+    def test_codex_args_are_forwarded_for_new_and_resumed_calls(self, process_run, which) -> None:
         process_run.return_value = SimpleNamespace(returncode=0, stdout="", stderr="")
-        settings = load()
-        settings.config.set("proxy", "lean_context", "true")
+        config = ConfigParser()
+        config.read_dict({"proxy": {"ephemeral": "false", "lean_context": "true"}})
+        supplied = ("--config", 'mcp_servers.fixture={command="fixture-tool", required=true}')
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            script = root / "node_modules/@playwright/mcp/cli.js"
-            script.parent.mkdir(parents=True)
-            script.write_text("", encoding="utf-8")
-            with patch.object(codex_cli, "__file__", str(root / "codex_cli.py")):
-                arguments = dict(
-                    config=settings.config,
-                    prompt="PROMPT",
-                    model=settings.model,
-                    reasoning_effort=settings.reasoning_effort,
-                    cwd=DRIVER_ROOT,
-                    output_schema=DRIVER_ROOT.parent / "Applier/result.schema.json",
-                    browser_cdp_endpoint="http://127.0.0.1:9222",
-                )
-                for thread_id in (None, "browser-thread"):
-                    with self.subTest(thread_id=thread_id):
-                        codex_cli.call(**arguments, thread_id=thread_id)
-                        command = process_run.call_args.args[0]
-                        self.assert_lean_context_overrides(command)
-                        server = cli_config_overrides(command)["mcp_servers.playwright"]
-                        self.assertEqual(server["command"], "node")
-                        self.assertEqual(server["args"], [str(script), "--cdp-endpoint", "http://127.0.0.1:9222"])
-                        self.assertTrue(server["required"])
-                        self.assertEqual(process_run.call_args.kwargs["input"], "PROMPT")
-                self.assertNotIn("npx.cmd", [call.args[0] for call in which.call_args_list])
-                script.unlink()
-                with self.assertRaisesRegex(RuntimeError, "npm ci --prefix Driver/codex_proxy"):
-                    codex_cli.call(**arguments)
-                self.assertEqual(process_run.call_count, 2)
+            schema = root / "schema.json"
+            schema.write_text('{"type":"object","properties":{}}', encoding="utf-8")
+            arguments = dict(
+                config=config, prompt="PROMPT", model="fixture-model", reasoning_effort="low",
+                cwd=root, logs_dir=root / "logs", output_schema=schema, codex_args=supplied,
+            )
+            for thread_id in (None, "arbitrary-thread"):
+                with self.subTest(thread_id=thread_id):
+                    codex_cli.call(**arguments, thread_id=thread_id)
+                    command = process_run.call_args.args[0]
+                    offset = command.index("--output-schema")
+                    self.assertEqual(command[offset - len(supplied):offset], list(supplied))
+                    self.assertEqual(process_run.call_args.kwargs["input"], "PROMPT")
+                    self.assertEqual("resume" in command, thread_id is not None)
+        self.assertEqual(which.call_count, 2)
+        for invocation in which.call_args_list:
+            self.assertEqual(invocation.args, ("codex.cmd",))
+        self.assertEqual(process_run.call_count, 2)
 
-    @patch("codex_proxy.codex_cli.shutil.which", return_value="codex")
+    @patch("codex_proxy.metrics_proxy.migrate_database")
+    @patch("codex_proxy.metrics_proxy.shared_proxy.run")
+    @patch("codex_proxy.metrics_proxy.load")
+    def test_run_forwards_cwd_and_codex_args_with_caller_tool_instructions(
+        self, settings, shared_run, migrate,
+    ) -> None:
+        settings.return_value = object()
+        shared_run.return_value = usage_result("thread-1", 1, 0, 1, 0)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            instruction = root / "instruction.md"
+            instruction.write_text("INSTRUCTION", encoding="utf-8")
+            cwd = root / "working-directory"
+            codex_args = ("--config", 'mcp_servers.fixture={command="fixture-tool"}')
+            from codex_proxy import metrics_proxy
+
+            metrics_proxy.run(
+                run_id="run-1",
+                operation="fixture",
+                target="target-1",
+                instruction_path=instruction,
+                input_text="INPUT",
+                input_name="input.json",
+                context_paths=(),
+                output_schema=root / "schema.json",
+                db_path=root / "jobs.sqlite",
+                cwd=cwd,
+                codex_args=codex_args,
+                tool_instructions="CALLER TOOL RULES",
+            )
+
+        self.assertEqual(shared_run.call_args.kwargs["cwd"], cwd)
+        self.assertEqual(shared_run.call_args.kwargs["codex_args"], codex_args)
+        self.assertIn("CALLER TOOL RULES", shared_run.call_args.kwargs["prompt"])
+        self.assertNotIn("Do not use tools", shared_run.call_args.kwargs["prompt"])
+        migrate.assert_called_once()
+
+    @patch("Tools.codex_proxy.codex_cli.shutil.which", return_value="codex")
     def test_cli_rejects_resume_in_ephemeral_mode(self, unused_which) -> None:
         settings = load()
         settings.config.set("proxy", "ephemeral", "true")
@@ -424,6 +458,7 @@ class CodexProxyTest(unittest.TestCase):
                 model=settings.model,
                 reasoning_effort=settings.reasoning_effort,
                 cwd=DRIVER_ROOT,
+                logs_dir=Path("unused-codex-test-logs"),
                 output_schema=(
                     DRIVER_ROOT / "contracts" / "job_analysis.schema.json"
                 ),
@@ -433,6 +468,7 @@ class CodexProxyTest(unittest.TestCase):
     def test_metrics_are_aggregated_by_operation_inside_run(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             db_path = Path(directory) / "jobs.sqlite"
+            migrate_database(db_path)
             common = {
                 "db_path": db_path,
                 "run_id": "run-1",
@@ -554,6 +590,7 @@ class CodexProxyTest(unittest.TestCase):
         ]
         with tempfile.TemporaryDirectory() as directory:
             db_path = Path(directory) / "jobs.sqlite"
+            migrate_database(db_path)
             for index, (run_id, thread_id, operation, snapshot, _) in enumerate(cases):
                 save(
                     db_path=db_path,

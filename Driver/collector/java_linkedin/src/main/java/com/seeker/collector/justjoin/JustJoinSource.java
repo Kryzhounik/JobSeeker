@@ -80,10 +80,10 @@ public final class JustJoinSource implements CollectorSource {
             sink.record(new ProcessResult(source(), preview.jobId(), preview.title(), "preview_filtered", decision.reason()));
         } else {
             progress.accept(snapshot("Loading vacancy", preview.sourceUrl()));
-            if (full == null) full = http.get("offers/" + preview.jobId());
+            JsonObject offer = full == null ? http.get("offers/" + preview.jobId()) : full;
             // Full offer metadata is authoritative; identity remains the requested publication slug.
-            PreparedVacancy vacancy = prepare(full, preview.jobId());
-            processor.saveRaw(vacancy.preview(), full.toString(), "json", "script");
+            PreparedVacancy vacancy = prepare(offer, preview.jobId());
+            processor.saveRaw(vacancy.preview(), offer.toString(), "json", "script");
             progress.accept(snapshot("Saving and filtering content", preview.sourceUrl()));
             sink.record(processor.process(vacancy));
         }

@@ -1,4 +1,4 @@
-"""SQLite persistence for Codex invocation metrics."""
+"""Write Codex metrics to a caller-prepared SQLite database."""
 
 from __future__ import annotations
 
@@ -8,8 +8,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 
-from codex_proxy.backend import Result
-from db.migrate import migrate_database
+from Tools.codex_proxy.backend import Result
 
 
 USAGE_KEYS = (
@@ -110,7 +109,6 @@ def save(
     input_rate, cached_rate, output_rate = rates
     status = "success" if result.exit_code == 0 else "failed"
 
-    migrate_database(db_path)
     with closing(sqlite3.connect(db_path)) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute(

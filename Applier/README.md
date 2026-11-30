@@ -68,11 +68,12 @@ In the GUI, these messages go to its existing `logs/launch-*.log`.
 Install Playwright MCP once from the Seeker project root, using Node.js/npm:
 
 ```powershell
-npm ci --prefix Driver/codex_proxy
+npm ci --prefix Applier
 ```
 
-Both GUI and console preparation use this installed MCP runtime through the
-existing Codex Proxy.
+Applier prepares the MCP configuration for this installed runtime and the shared
+browser. Both GUI and console preparation pass these ready Codex CLI parameters
+through the existing Codex Proxy.
 
 Build with JDK 21 or newer and Maven from the Seeker project root:
 

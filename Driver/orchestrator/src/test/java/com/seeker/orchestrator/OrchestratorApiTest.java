@@ -544,10 +544,10 @@ class OrchestratorApiTest {
                  "processed_scope":[{"source":"linkedin","job_id":"1","title":"Java"}]}
                 """, com.google.gson.JsonObject.class);
 
-        assertEquals(expected, gson.toJsonTree(orchestrator.jobFacts("run-1", "linkedin", scope)));
+        assertEquals(expected, gson.toJsonTree(orchestrator.jobFacts("run-1", scope)));
         assertEquals("pending", gateway.batchStatuses.get("run-1"));
         expected.addProperty("saved_count", 1);
-        assertEquals(expected, gson.toJsonTree(orchestrator.finishAnalysis("run-1", "linkedin", scope)));
+        assertEquals(expected, gson.toJsonTree(orchestrator.finishAnalysis("run-1", scope)));
     }
 
     @Test
@@ -680,7 +680,7 @@ class OrchestratorApiTest {
         Thread caller = Thread.currentThread();
         List<ProgressSnapshot> updates = new ArrayList<>();
 
-        workflow.jobFacts("parallel-run", "linkedin", scope, update -> {
+        workflow.jobFacts("parallel-run", scope, update -> {
             assertSame(caller, Thread.currentThread());
             updates.add(update);
         });
@@ -709,7 +709,7 @@ class OrchestratorApiTest {
                 gateway, ignored -> List.of(), 1, 2);
 
         assertSame(gateway.factsFailure, assertThrows(IllegalStateException.class,
-                () -> workflow.jobFacts("failed-run", "linkedin",
+                () -> workflow.jobFacts("failed-run",
                         List.of(item("1", "Java"), item("2", "Java"), item("3", "Java")))));
         assertEquals(List.of("start-analysis:failed-run", "job-facts:1"), gateway.calls);
         assertEquals("failed", gateway.batchStatuses.get("failed-run"));
