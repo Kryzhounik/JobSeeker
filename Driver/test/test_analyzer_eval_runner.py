@@ -56,6 +56,21 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def test_create_result_directory_avoids_same_second_name_collisions(self) -> None:
+        run_name = "2026-11-30_10-11-12"
+        (self.results / run_name).mkdir(parents=True)
+        existing_file = self.results / run_name / "keep.txt"
+        existing_file.write_text("preserve", encoding="utf-8")
+
+        created = [run.create_result_directory(self.results, run_name) for _ in range(3)]
+
+        self.assertEqual(
+            [path.name for path in created],
+            [f"{run_name}_2", f"{run_name}_3", f"{run_name}_4"],
+        )
+        self.assertTrue(all(path.is_dir() for path in created))
+        self.assertEqual(existing_file.read_text(encoding="utf-8"), "preserve")
+
     def _make_fixture_project(self) -> None:
         driver = self.project / "Driver"
         for name in ("analyzer", "common", "contracts", "db", "codex_proxy"):

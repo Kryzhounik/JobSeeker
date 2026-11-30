@@ -150,6 +150,19 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def create_result_directory(results_dir: Path, run_name: str) -> Path:
+    results_dir.mkdir(parents=True, exist_ok=True)
+    index = 1
+    while True:
+        name = run_name if index == 1 else f"{run_name}_{index}"
+        result = results_dir / name
+        try:
+            result.mkdir()
+            return result
+        except FileExistsError:
+            index += 1
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path, help="Path to dataset.sql")
@@ -178,8 +191,7 @@ def main() -> None:
         return
 
     run_name = datetime.now().astimezone().strftime("%Y-%m-%d_%H-%M-%S")
-    result = EVAL_ROOT / "results" / run_name
-    result.mkdir(parents=True)
+    result = create_result_directory(EVAL_ROOT / "results", run_name)
     print(f"Evaluation results: {result}", flush=True)
     inputs = result / "inputs"
     outputs = result / "outputs"

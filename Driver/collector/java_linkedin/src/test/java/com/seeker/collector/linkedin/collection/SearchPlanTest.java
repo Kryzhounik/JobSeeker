@@ -116,7 +116,6 @@ class SearchPlanTest {
                 List.of("remote", "hybrid", "office"),
                 List.of("full_time", "part_time", "contract"),
                 "week",
-                "newest",
                 100),
                 0,
                 "chrome",
