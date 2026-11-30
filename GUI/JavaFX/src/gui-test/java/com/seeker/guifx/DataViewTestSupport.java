@@ -22,6 +22,10 @@ final class DataViewTestSupport implements AutoCloseable {
     private DataViewTestSupport() throws Exception { }
 
     static DataViewTestSupport open(Path database, Path settings) throws Exception {
+        Path profileRoot = settings.getParent();
+        Path profile = profileRoot.resolve("Data/Profile/resume.ini");
+        java.nio.file.Files.createDirectories(profile.getParent());
+        java.nio.file.Files.writeString(profile, "[locations]\nMoldova=800\nUkraine=700\n[relocation]\nPoland=500\n");
         System.setProperty("seeker.gui.settings.path", settings.toString());
         Platform.startup(() -> { });
         DataViewTestSupport view = new DataViewTestSupport();
@@ -33,7 +37,7 @@ final class DataViewTestSupport implements AutoCloseable {
             root.layout();
             view.controller = view.loader.getController();
             view.controller.attachStage(view.stage);
-            view.controller.initializeData(view.api, database);
+            view.controller.initializeData(view.api, database, profileRoot);
             return null;
         });
         view.awaitLoaded();

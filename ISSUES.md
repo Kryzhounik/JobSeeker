@@ -34,3 +34,19 @@ unfiltered search. Reject it during settings validation with a clear error,
 before starting collection. Add a focused regression test when addressing this.
 
 Severity: **Minor**. Deferred; not blocking Issue #4 review.
+
+## ChatEvaluator caches inability-to-evaluate replies as successful evaluations
+
+Confirmed for LinkedIn vacancy `4495084766` (`jobs.id = 3484`):
+`job_gpt_evaluations` contains the reply saying the vacancy could not be read
+because of HTTP 429 and asking the user to provide its description.
+
+`GptEvaluation.run` saves a completed ChatGPT reply without distinguishing an
+actual evaluation from an inability to evaluate. Subsequent calls return that
+saved reply without contacting ChatGPT, so the unsuccessful attempt is reused
+as a successful cached result.
+
+Distinguish substantive evaluations, including negative recommendations, from
+replies that cannot evaluate the vacancy or request its text. The latter must
+not count as successful cached evaluations or prevent a new evaluation.
+Account for such replies already present in the database when fixing this.

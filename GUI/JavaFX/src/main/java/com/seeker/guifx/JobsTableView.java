@@ -5,7 +5,6 @@ import javafx.scene.Cursor;
 import javafx.scene.control.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
 import java.util.*;
 import java.util.function.*;
 
@@ -14,28 +13,32 @@ final class JobsTableView {
                    Consumer<String> added, Consumer<String> reason, Consumer<String> blacklist) { }
 
     private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    private static final DateTimeFormatter FILTER_DATE = DateTimeFormatter.ofPattern("dd.MM.uuuu")
-            .withResolverStyle(ResolverStyle.STRICT);
     private final TableView<JobRecord> jobsTable;
     private final Map<String, TableColumn<JobRecord, String>> columns = new LinkedHashMap<>();
     private final Actions actions;
     private final Predicate<JobRecord> isParent;
     private final Supplier<Map<String, String>> reasons;
-    private final Runnable sortChanged;
+    private final JobSorting sorting;
 
     @SuppressWarnings("unchecked")
     JobsTableView(TableView<JobRecord> jobsTable, Actions actions, Predicate<JobRecord> isParent,
-                  Supplier<Map<String, String>> reasons, Runnable sortChanged) {
+                  Supplier<Map<String, String>> reasons) {
         this.jobsTable = jobsTable;
         this.actions = actions;
         this.isParent = isParent;
         this.reasons = reasons;
-        this.sortChanged = sortChanged;
         for (TableColumn<JobRecord, ?> column : jobsTable.getColumns()) {
             columns.put(column.getId(), (TableColumn<JobRecord, String>) column);
         }
         configure();
+        sorting = new JobSorting(jobsTable, columns);
+        jobsTable.setSortPolicy(table -> {
+            JobRows.sort(table.getItems(), sorting.comparator());
+            return true;
+        });
     }
+
+    void updateGeography(JobSortGeography geography) { sorting.updateGeography(geography); }
 
     TableColumn<JobRecord, String> column(String key) { return columns.get(key + "Column"); }
 
@@ -150,22 +153,10 @@ final class JobsTableView {
             }
         });
 
-        scoreColumn.setComparator(numericComparator());
-        fitColumn.setComparator(numericComparator());
-        interestColumn.setComparator(numericComparator());
-        addedColumn.setComparator(Comparator.comparing(
-                JobsTableView::parseDisplayDate,
-                Comparator.nullsFirst(Comparator.naturalOrder())
-        ));
-
         jobsTable.getSelectionModel().setSelectionMode(
                 javafx.scene.control.SelectionMode.MULTIPLE
         );
-        jobsTable.setSortPolicy(table -> {
-            JobRows.sort(table.getItems(), table.getComparator());
-            sortChanged.run();
-            return true;
-        });
+
     }
 
 
@@ -193,16 +184,6 @@ final class JobsTableView {
     }
 
 
-    private static Comparator<String> numericComparator() {
-        return Comparator.comparingLong(value -> {
-            try {
-                return Long.parseLong(value);
-            } catch (NumberFormatException ignored) {
-                return Long.MIN_VALUE;
-            }
-        });
-    }
-
     static String formatDate(String value) {
         LocalDate date = parseDate(value);
         return date == null ? safe(value) : date.format(DISPLAY_DATE);
@@ -218,18 +199,6 @@ final class JobsTableView {
             return null;
         }
     }
-
-    private static LocalDate parseDisplayDate(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(value, FILTER_DATE);
-        } catch (RuntimeException ignored) {
-            return null;
-        }
-    }
-
 
     private static String safe(String value) { return value == null ? "" : value; }
 }

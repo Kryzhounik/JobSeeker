@@ -162,6 +162,15 @@ final class ClientData {
         return jobs;
     }
 
+    synchronized JobSortGeography loadSortGeography(List<JobRecord> jobs, Path profileRoot) throws IOException {
+        List<String> values = JobRows.sorted(jobs, null).stream()
+                .flatMap(job -> java.util.stream.Stream.of(job.location(), job.remoteScope(), job.relocation()))
+                .distinct().toList();
+        return json.readValue(call("load_sort_geography",
+                profileRoot.resolve("Data/Profile/resume.ini").toString(), json.writeValueAsString(values)),
+                JobSortGeography.class);
+    }
+
     private static JobRecord readJob(JsonNode row) {
             String company = text(row, "company");
             int applicationCount = integer(row, "company_application_count");

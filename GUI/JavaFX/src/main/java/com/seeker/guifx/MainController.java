@@ -65,7 +65,7 @@ public final class MainController {
     private Map<String, String> reasonCodeDescriptions = Map.of();
     private int focusAfterRefreshId = -1;
     private long refreshRequestId;
-    private boolean jobSortRestored;
+    private java.nio.file.Path sortProfileRoot;
     private long navigationRequestId;
 
     @FXML
@@ -84,7 +84,7 @@ public final class MainController {
                 new JobsTableView.Actions(this::showCompanies, this::showApplications,
                         jobFiltersController::filterFromDate, jobFiltersController::filterByReason,
                         this::addTitleToBlacklist),
-                row -> duplicateParentIds.contains(row.jobId()), () -> reasonCodeDescriptions, this::saveJobSort);
+                row -> duplicateParentIds.contains(row.jobId()), () -> reasonCodeDescriptions);
         jobsTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, previous, current) -> jobDetailController.loadDetail(current));
         collectButton.setOnAction(event -> { if (workflows != null) workflows.startCollect(); });
@@ -126,6 +126,7 @@ public final class MainController {
 
     void initializeData(DriverApi api, java.nio.file.Path databasePath,
                         java.nio.file.Path collectionSettingsRoot) {
+        sortProfileRoot = collectionSettingsRoot;
         Task<ClientSession> connectionTask = new Task<>() {
             @Override
             protected ClientSession call() throws Exception {
@@ -256,26 +257,24 @@ public final class MainController {
 
         jobFiltersController.setLoading(true);
         statusLabel.setText("Loading vacancies...");
-        Task<List<JobRecord>> task = new Task<>() {
+        Task<JobsResult> task = new Task<>() {
             @Override
-            protected List<JobRecord> call() throws Exception {
-                return clientData.loadJobs(filters);
+            protected JobsResult call() throws Exception {
+                List<JobRecord> jobs = clientData.loadJobs(filters);
+                return new JobsResult(jobs, clientData.loadSortGeography(jobs, sortProfileRoot));
             }
         };
         task.setOnSucceeded(event -> {
             if (requestId != refreshRequestId) return;
+            List<JobRecord> rows = task.getValue().jobs();
             List<TableColumn<JobRecord, ?>> sortOrder = List.copyOf(jobsTable.getSortOrder());
-            duplicateParentIds = JobRows.parentIds(task.getValue());
-            jobsTable.setItems(FXCollections.observableArrayList(JobRows.sorted(task.getValue(), null)));
-            if (!jobSortRestored) {
-                if (jobsTable.getSortOrder().isEmpty()) restoreJobSort();
-                jobSortRestored = true;
-            } else if (!sortOrder.isEmpty()) {
-                jobsTable.getSortOrder().setAll(sortOrder);
-            }
+            jobTable.updateGeography(task.getValue().geography());
+            duplicateParentIds = JobRows.parentIds(rows);
+            jobsTable.setItems(FXCollections.observableArrayList(JobRows.sorted(rows, null)));
+            jobsTable.getSortOrder().setAll(sortOrder);
             jobsTable.sort();
             jobFiltersController.setLoading(false);
-            statusLabel.setText(task.getValue().size() + " vacancies");
+            statusLabel.setText(rows.size() + " vacancies");
             JobRecord restore = jobsTable.getItems().stream()
                     .filter(row -> row.jobId() == (requestedFocusId < 0
                             ? selectedId : requestedFocusId))
@@ -304,73 +303,7 @@ public final class MainController {
         worker.start();
     }
 
-    private void restoreJobSort() {
-        TableColumn<JobRecord, String> column = jobColumn(settingsStore.sortColumn());
-        if (column == null) {
-            return;
-        }
-        column.setSortType(settingsStore.sortDescending()
-                ? TableColumn.SortType.DESCENDING
-                : TableColumn.SortType.ASCENDING);
-        jobsTable.getSortOrder().setAll(column);
-        jobsTable.sort();
-    }
-
-    private void saveJobSort() {
-        if (settingsStore == null || jobsTable.getSortOrder().isEmpty()) {
-            return;
-        }
-        TableColumn<JobRecord, ?> column = jobsTable.getSortOrder().getFirst();
-        String key = jobColumnKey(column);
-        if (key.isEmpty()) {
-            return;
-        }
-        boolean descending = column.getSortType() == TableColumn.SortType.DESCENDING;
-        if (key.equals(settingsStore.sortColumn())
-                && descending == settingsStore.sortDescending()) {
-            return;
-        }
-        try {
-            settingsStore.saveJobSort(key, descending);
-        } catch (IOException error) {
-            statusLabel.setText("Settings save failed: " + error.getMessage());
-        }
-    }
-
-    private TableColumn<JobRecord, String> jobColumn(String key) {
-        return switch (key) {
-            case "score" -> jobTable.column("score");
-            case "fit" -> jobTable.column("fit");
-            case "interest" -> jobTable.column("interest");
-            case "status" -> jobTable.column("status");
-            case "remote_scope" -> jobTable.column("remote");
-            case "relocation" -> jobTable.column("relocation");
-            case "location" -> jobTable.column("location");
-            case "company" -> jobTable.column("company");
-            case "title" -> jobTable.column("title");
-            case "role" -> jobTable.column("role");
-            case "seniority" -> jobTable.column("seniority");
-            case "primary_language" -> jobTable.column("language");
-            case "salary" -> jobTable.column("salary");
-            case "added_at" -> jobTable.column("added");
-            case "candidate_fit_reason_code" -> jobTable.column("reasonCode");
-            case "candidate_fit_reason" -> jobTable.column("reason");
-            default -> null;
-        };
-    }
-
-    private String jobColumnKey(TableColumn<JobRecord, ?> column) {
-        for (String key : List.of(
-                "score", "fit", "interest", "status", "remote_scope", "relocation",
-                "location", "company", "title", "role", "seniority", "primary_language",
-                "salary", "added_at", "candidate_fit_reason_code", "candidate_fit_reason"
-        )) {
-            if (jobColumn(key) == column) {
-                return key;
-            }
-        }
-        return "";
-    }
+    private record JobsResult(List<JobRecord> jobs, JobSortGeography geography) { }
 
     private void scheduleWindowSettingsSave() {
         if (restoringWindowSettings || stage == null) {

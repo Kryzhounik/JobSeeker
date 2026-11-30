@@ -19,13 +19,13 @@ class JobSortRefreshTest {
     @BeforeAll static void prepare() throws Exception {
         Path database = TestDatabase.create(directory);
         Path settings = directory.resolve("settings.json");
-        Files.writeString(settings, "{\"job_sort\":{\"column\":\"score\",\"descending\":true}}");
+        Files.writeString(settings, "{\"job_sort\":{\"column\":\"title\",\"descending\":false}}");
         view = DataViewTestSupport.open(database, settings);
     }
 
     @AfterAll static void close() throws Exception { if (view != null) view.close(); }
 
-    @Test void refreshAndFilterKeepSavedSort() throws Exception {
+    @Test void refreshAndFilterKeepDefaultSortIgnoringSavedSort() throws Exception {
         assertSorted();
         onFx(() -> { view.<Button>get("refreshButton").fire(); return null; });
         view.awaitLoaded();
@@ -45,6 +45,8 @@ class JobSortRefreshTest {
             TableView<JobRecord> table = view.get("jobsTable");
             assertFalse(table.getItems().isEmpty());
             assertSame(table.getColumns().getFirst(), table.getSortOrder().getFirst());
+            assertEquals(JobSorting.DEFAULT_ORDER.stream().map(key -> key + "Column").toList(),
+                    table.getSortOrder().stream().map(TableColumn::getId).toList());
             assertEquals(TableColumn.SortType.DESCENDING, table.getSortOrder().getFirst().getSortType());
             int previous = Integer.MAX_VALUE;
             for (JobRecord row : table.getItems()) {

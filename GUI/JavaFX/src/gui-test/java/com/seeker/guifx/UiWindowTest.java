@@ -37,6 +37,8 @@ class UiWindowTest {
         database = TestDatabase.create(directory);
         SETTINGS = directory.resolve("settings.json");
         TestCollectionSettings.create(directory);
+        Files.writeString(directory.resolve("Data/Profile/resume.ini"),
+                "[locations]\nMoldova=800\nUkraine=700\n[relocation]\nPoland=500\n");
     }
 
     @SuppressWarnings("PMD.SystemPrintln") // Existing test-run status output.

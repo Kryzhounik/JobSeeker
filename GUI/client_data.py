@@ -43,6 +43,23 @@ from db.collection_runs import list_runs  # noqa: E402
 DEFAULT_STATUS_VALUES = ("New", "Checked", "Postponed", "Applied", "Closed")
 
 
+def load_sort_geography(resume_path: str, values_json: str) -> str:
+    import configparser
+    from analyzer.job_interest.calculate import covered_location_score
+
+    config = configparser.ConfigParser()
+    config.optionxform = str
+    with Path(resume_path).open(encoding="utf-8") as source:
+        config.read_file(source)
+    values = json.loads(values_json)
+    return json.dumps({
+        "locations": {value: covered_location_score(config, "locations", value)
+                      for value in values},
+        "relocation": {value: covered_location_score(config, "relocation", value, skip_keys={"base"})
+                       for value in values},
+    })
+
+
 class DataConflictError(ValueError):
     """A requested value conflicts with an existing unique database value."""
 
