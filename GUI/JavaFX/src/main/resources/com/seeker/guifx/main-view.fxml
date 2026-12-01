@@ -59,6 +59,7 @@
             <items>
                 <TableView fx:id="jobsTable">
                     <columns>
+                        <TableColumn fx:id="idColumn" id="idColumn" text="ID" prefWidth="68.0" />
                         <TableColumn fx:id="scoreColumn" id="scoreColumn" text="Score" prefWidth="62.0" />
                         <TableColumn fx:id="fitColumn" id="fitColumn" text="Fit" prefWidth="52.0" />
                         <TableColumn fx:id="interestColumn" id="interestColumn" text="Interest" prefWidth="76.0" />

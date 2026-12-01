@@ -22,7 +22,10 @@ class UiDataTest {
         DataViewTestSupport.await(() -> !view.<TextField>get("idField").getText().isBlank());
         onFx(() -> {
             assertEquals(3, jobs.getItems().size());
-            assertEquals(16, jobs.getColumns().size());
+            assertEquals(17, jobs.getColumns().size());
+            assertEquals("idColumn", jobs.getColumns().getFirst().getId());
+            assertEquals(Integer.toString(jobs.getItems().getFirst().jobId()),
+                    jobs.getColumns().getFirst().getCellData(jobs.getItems().getFirst()));
             assertFalse(view.<TextField>get("titleField").getText().isBlank());
             view.<ToggleButton>get("textToggle").fire();
             assertTrue(view.<TextArea>get("fullTextArea").isVisible());

@@ -46,7 +46,7 @@ final class JobSorting {
 
     private void configureComparators() {
         columns.values().forEach(column -> column.setComparator(String.CASE_INSENSITIVE_ORDER));
-        for (String key : List.of("score", "fit", "interest")) {
+        for (String key : List.of("id", "score", "fit", "interest")) {
             column(key).setComparator(Comparator.comparingLong(Long::parseLong));
         }
         column("added").setComparator(Comparator.comparing(value -> LocalDate.parse(value, DATE)));

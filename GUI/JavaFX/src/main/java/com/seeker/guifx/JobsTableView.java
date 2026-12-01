@@ -43,6 +43,7 @@ final class JobsTableView {
     TableColumn<JobRecord, String> column(String key) { return columns.get(key + "Column"); }
 
     private void configure() {
+        TableColumn<JobRecord, String> idColumn = column("id");
         TableColumn<JobRecord, String> scoreColumn = column("score");
         TableColumn<JobRecord, String> fitColumn = column("fit");
         TableColumn<JobRecord, String> interestColumn = column("interest");
@@ -60,6 +61,7 @@ final class JobsTableView {
         TableColumn<JobRecord, String> reasonCodeColumn = column("reasonCode");
         TableColumn<JobRecord, String> reasonColumn = column("reason");
         FillLastColumnResizePolicy.install(jobsTable);
+        bind(idColumn, row -> Integer.toString(row.jobId()));
         bind(scoreColumn, JobRecord::score);
         bind(fitColumn, JobRecord::fit);
         bind(interestColumn, JobRecord::interest);
@@ -108,7 +110,7 @@ final class JobsTableView {
         bind(reasonColumn, JobRecord::reason);
 
         for (TableColumn<JobRecord, String> column : List.of(
-                scoreColumn, fitColumn, interestColumn, statusColumn, remoteColumn,
+                idColumn, scoreColumn, fitColumn, interestColumn, statusColumn, remoteColumn,
                 relocationColumn, locationColumn,
                 roleColumn, seniorityColumn, languageColumn, salaryColumn,
                 reasonColumn

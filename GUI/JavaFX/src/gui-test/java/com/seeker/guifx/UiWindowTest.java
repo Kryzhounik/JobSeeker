@@ -69,7 +69,7 @@ class UiWindowTest {
             waitUntil(() -> status.getText().endsWith(" vacancies") && !jobs.getItems().isEmpty(),
                     "Vacancies did not load");
             int initialCount = onFx(() -> jobs.getItems().size());
-            if (jobs.getColumns().size() != 16) {
+            if (jobs.getColumns().size() != 17) {
                 throw new AssertionError("Unexpected main-table column count");
             }
             TextField id = lookup(stage, "#idField", TextField.class);
@@ -111,14 +111,16 @@ class UiWindowTest {
                 boolean companyLink = jobs.lookupAll(".table-cell").stream()
                         .filter(node -> node instanceof TableCell<?, ?>)
                         .map(node -> (TableCell<?, ?>) node)
-                        .anyMatch(cell -> cell.getTableColumn() == jobs.getColumns().get(7)
+                        .anyMatch(cell -> cell.getTableColumn() != null
+                                && "companyColumn".equals(cell.getTableColumn().getId())
                                 && cell.getGraphic() instanceof TextField field
                                 && field.getOnMouseClicked() != null);
                 if (!companyLink) throw new AssertionError("Company link cells are missing");
 
                 @SuppressWarnings("unchecked")
                 TableColumn<JobRecord, String> score =
-                        (TableColumn<JobRecord, String>) jobs.getColumns().getFirst();
+                        (TableColumn<JobRecord, String>) jobs.getColumns().stream()
+                                .filter(column -> "scoreColumn".equals(column.getId())).findFirst().orElseThrow();
                 jobs.getSortOrder().setAll(score);
                 score.setSortType(TableColumn.SortType.ASCENDING);
                 jobs.sort();

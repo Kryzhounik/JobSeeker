@@ -44,7 +44,7 @@ class JobSortRefreshTest {
         onFx(() -> {
             TableView<JobRecord> table = view.get("jobsTable");
             assertFalse(table.getItems().isEmpty());
-            assertSame(table.getColumns().getFirst(), table.getSortOrder().getFirst());
+            assertEquals("scoreColumn", table.getSortOrder().getFirst().getId());
             assertEquals(JobSorting.DEFAULT_ORDER.stream().map(key -> key + "Column").toList(),
                     table.getSortOrder().stream().map(TableColumn::getId).toList());
             assertEquals(TableColumn.SortType.DESCENDING, table.getSortOrder().getFirst().getSortType());

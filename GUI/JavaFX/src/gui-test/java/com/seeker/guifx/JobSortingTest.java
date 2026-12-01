@@ -214,6 +214,7 @@ class JobSortingTest {
         final JobSorting sorting;
         Fixture() {
             Map<String, Function<JobRecord, String>> values = Map.ofEntries(
+                    Map.entry("id", job -> Integer.toString(job.jobId())),
                     Map.entry("score", JobRecord::score), Map.entry("fit", JobRecord::fit),
                     Map.entry("added", JobRecord::addedAt), Map.entry("status", JobRecord::status),
                     Map.entry("interest", JobRecord::interest), Map.entry("location", JobRecord::location),
