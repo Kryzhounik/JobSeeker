@@ -233,13 +233,18 @@ class JpyOrchestratorBridgeIntegrationTest {
                 var gateway = new JpyProcessingGateway(temporaryDirectory);
                 var scope = gateway.loadCollectedScope("batch");
                 assertEquals(2, scope.size());
-                var linkedin = new JobKey("linkedin", "123");
                 var justjoin = new JobKey("justjoin", "123");
-                assertEquals(java.util.Map.of(linkedin, "CLEANED", justjoin, "CLEANED"), gateway.loadStatuses(scope));
+                assertEquals(java.util.Set.of(
+                        new ProcessingGateway.JobStatus("linkedin", "123", "CLEANED", false),
+                        new ProcessingGateway.JobStatus("justjoin", "123", "CLEANED", false)),
+                        java.util.Set.copyOf(gateway.loadStatuses(scope)));
                 var decisions = gateway.runRelevanceFilter("batch", scope);
                 assertEquals(List.of(justjoin), decisions.nonrelevantJobs());
                 gateway.markRelevance(scope, decisions.nonrelevantJobs());
-                assertEquals(java.util.Map.of(linkedin, "RELEVANT", justjoin, "NONRELEVANT"), gateway.loadStatuses(scope));
+                assertEquals(java.util.Set.of(
+                        new ProcessingGateway.JobStatus("linkedin", "123", "RELEVANT", false),
+                        new ProcessingGateway.JobStatus("justjoin", "123", "NONRELEVANT", false)),
+                        java.util.Set.copyOf(gateway.loadStatuses(scope)));
             } finally {
                 try (PyObject ignored = fixture.callMethod("restore")) { }
             }

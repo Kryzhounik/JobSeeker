@@ -4,14 +4,17 @@ import com.seeker.collector.common.ScopeItem;
 import com.seeker.codex.UsageLimitExceededException;
 
 import java.util.List;
-import java.util.Map;
 
 interface ProcessingGateway {
     void updateBatch(String runId, String status, String stage, String message);
 
     List<ScopeItem> loadCollectedScope(String runId);
 
-    Map<JobKey, String> loadStatuses(List<ScopeItem> scope);
+    List<JobStatus> loadStatuses(List<ScopeItem> scope);
+
+    record JobStatus(String source,
+                     @com.google.gson.annotations.SerializedName("job_id") String jobId,
+                     String status, boolean duplicate) { }
 
     AgentFilterResult runRelevanceFilter(String runId, List<ScopeItem> scope) throws UsageLimitExceededException;
 
@@ -37,5 +40,5 @@ interface ProcessingGateway {
 
     void calculateJobInterest(String source, String jobId);
 
-    int saveScored(List<ScopeItem> scope);
+    int saveScored(List<ScopeItem> scope, boolean inheritFit);
 }

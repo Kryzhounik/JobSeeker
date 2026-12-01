@@ -72,7 +72,7 @@ class MultisourceWorkflowTest(ProcessingTestCase):
                 self.assertEqual(["linkedin", "justjoin"], [row["source"] for row in load_batch(connection, "mixed")])
             with patch.object(processing, "_save_source_scored", return_value=1) as save:
                 self.assertEqual(2, python_bridge.save_scored(json.dumps(scope), str(database)))
-                self.assertEqual([("linkedin", ["123"], database), ("justjoin", ["123"], database)],
+                self.assertEqual([("linkedin", ["123"], database, False), ("justjoin", ["123"], database, False)],
                                  [call.args for call in save.call_args_list])
 
     @patch("orchestrator.processing.run")

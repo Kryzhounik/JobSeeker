@@ -51,8 +51,8 @@ def run_job_interest(source: str, job_id: str, db_path: str) -> None:
     processing.run_job_interest(source, job_id, Path(db_path))
 
 
-def save_scored(scope_json: str, db_path: str) -> int:
-    return processing.save_scored(json.loads(scope_json), Path(db_path))
+def save_scored(scope_json: str, db_path: str, inherit_fit: bool = False) -> int:
+    return processing.save_scored(json.loads(scope_json), Path(db_path), inherit_fit)
 
 
 def mark_relevance(

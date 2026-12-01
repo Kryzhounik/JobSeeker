@@ -13,7 +13,6 @@ import org.jpy.PyObject;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 
 final class JpyProcessingGateway implements ProcessingGateway {
     private static final Gson GSON = new Gson();
@@ -60,17 +59,14 @@ final class JpyProcessingGateway implements ProcessingGateway {
     }
 
     @Override
-    public Map<JobKey, String> loadStatuses(List<ScopeItem> scope) {
+    public List<JobStatus> loadStatuses(List<ScopeItem> scope) {
         try (PyModule bridge = bridge();
              PyObject response = bridge.callMethod(
                      "load_statuses",
                      GSON.toJson(scope),
                      paths.databasePath().toString()
              )) {
-            StatusRow[] rows = GSON.fromJson(response.getStringValue(), StatusRow[].class);
-            Map<JobKey, String> statuses = new java.util.HashMap<>();
-            for (StatusRow row : rows) statuses.put(new JobKey(row.source(), row.jobId()), row.status());
-            return statuses;
+            return List.of(GSON.fromJson(response.getStringValue(), JobStatus[].class));
         }
     }
 
@@ -196,20 +192,17 @@ final class JpyProcessingGateway implements ProcessingGateway {
     }
 
     @Override
-    public int saveScored(List<ScopeItem> scope) {
+    public int saveScored(List<ScopeItem> scope, boolean inheritFit) {
         try (PyModule bridge = bridge();
              PyObject response = bridge.callMethod(
                      "save_scored",
                      GSON.toJson(scope),
-                     paths.databasePath().toString()
+                     paths.databasePath().toString(),
+                     inheritFit
              )) {
             return response.getIntValue();
         }
     }
-
-    private record StatusRow(String source,
-                             @com.google.gson.annotations.SerializedName("job_id") String jobId,
-                             String status) { }
 
     private PyModule bridge() {
         JpyRuntime.ensureStarted(

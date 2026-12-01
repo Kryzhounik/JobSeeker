@@ -16,8 +16,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from common.paths import DATA_ROOT
-from db.job_mapper import save_job_json
-from db.job_registry import validate_identity
+from common.paths import PROFILE_ROOT
+from analyzer.job_interest.calculate import load_config, score_job_json
+from analyzer.location import REGION_MEMBERS
+from db.job_mapper import load_job_json, save_job_json
+from db.job_registry import mark_status, validate_identity
 from db.migrate import migrate_database
 
 
@@ -132,30 +135,54 @@ def save_one_record(
     *,
     source: str,
     job_id: str,
+    inherit_fit: bool = False,
+    interest_config_path: Path = PROFILE_ROOT / "Driver/analyzer/interest.ini",
 ) -> tuple[str, str]:
+    identity = validate_identity(source, job_id)
+    label = f"{identity[0]}:{identity[1]}"
+    if identity in done and not force:
+        return "skip", label
     connection.execute("SAVEPOINT save_one_record")
     try:
-        identity = validate_identity(source, job_id)
-        label = f"{identity[0]}:{identity[1]}"
-        if identity in done and not force:
-            result = ("skip", label)
+        if inherit_fit:
+            publication = connection.execute(
+                """
+                SELECT original.processing_status, job.id,
+                       text.collected_location, text.collected_workplace
+                FROM source_jobs duplicate
+                JOIN source_jobs original ON original.id = duplicate.semantic_duplicate_of
+                LEFT JOIN jobs job ON job.source_job_ref = original.id
+                JOIN source_job_texts text ON text.source_job_ref = duplicate.id
+                WHERE duplicate.source = ? AND duplicate.source_job_id = ?
+                """, identity,
+            ).fetchone()
+            if publication is None:
+                raise ValueError(f"Original vacancy missing for duplicate: {label}")
+            if publication[0] == "NONRELEVANT":
+                mark_status(connection, *identity, "NONRELEVANT")
+                return "skip", label
+            record = load_job_json(connection, job_id=publication[1])
+            if publication[3] != "unknown":
+                record["remote_type"] = publication[3]
+            if record["remote_type"] != "remote":
+                record["remote_scope"] = ""
+            elif record["remote_scope"].casefold() not in {"worldwide", *REGION_MEMBERS}:
+                record["remote_scope"] = publication[2] or "unknown"
+            score_job_json(record, load_config(interest_config_path))
         else:
             validate_scored_record(record)
-            save_job_json(
-                connection, record, source=identity[0], source_job_id=identity[1]
-            )
-            done.add(identity)
-            result = (
-                "save",
-                f"{label} interest={record['job_interest']} "
-                f"fit={record['candidate_fit_percent']}",
-            )
+        save_job_json(connection, record, source=identity[0], source_job_id=identity[1], inherit_fit=inherit_fit)
+        done.add(identity)
+        return (
+            "save",
+            f"{label} interest={record['job_interest']} "
+            f"fit={record['candidate_fit_percent']}",
+        )
     except Exception:
         connection.execute("ROLLBACK TO save_one_record")
-        connection.execute("RELEASE save_one_record")
         raise
-    connection.execute("RELEASE save_one_record")
-    return result
+    finally:
+        connection.execute("RELEASE save_one_record")
 
 
 def save_records(
@@ -165,6 +192,8 @@ def save_records(
     source: str,
     force: bool,
     job_ids: list[str] | None = None,
+    inherit_fit: bool = False,
+    interest_config_path: Path = PROFILE_ROOT / "Driver/analyzer/interest.ini",
 ) -> list[tuple[str, str]]:
     results: list[tuple[str, str]] = []
 
@@ -190,14 +219,18 @@ def save_records(
                     force,
                     source=record_source,
                     job_id=job_ids[0],
+                    inherit_fit=inherit_fit,
+                    interest_config_path=interest_config_path,
                 )
                 results.append(result)
             except Exception as error:
                 results.append(("error", f"stdin :: {error}"))
         else:
-            for path in json_paths(Path(input_value), job_ids):
+            paths = ([Path(input_value) / f"{job_id}.json" for job_id in job_ids]
+                     if inherit_fit else json_paths(Path(input_value), job_ids))
+            for path in paths:
                 try:
-                    record = load_record(path, source)
+                    record = {} if inherit_fit else load_record(path, source)
                     result = save_one_record(
                         connection,
                         record,
@@ -205,6 +238,8 @@ def save_records(
                         force,
                         source=source or str(record.get("source") or path.parent.name),
                         job_id=path.stem,
+                        inherit_fit=inherit_fit,
+                        interest_config_path=interest_config_path,
                     )
                     results.append(result)
                 except Exception as error:

@@ -128,13 +128,14 @@ def load_statuses(scope: list[dict], db_path: Path) -> list[dict]:
     with closing(sqlite3.connect(database)) as connection:
         placeholders = ",".join("(?,?)" for _ in keys)
         rows = connection.execute(
-            f"SELECT source, source_job_id, processing_status FROM source_jobs "
+            f"SELECT source, source_job_id, processing_status, semantic_duplicate_of FROM source_jobs "
             f"WHERE (source, source_job_id) IN ({placeholders})",
             tuple(value for key in keys for value in key),
         ).fetchall()
     if len(rows) != len(keys):
         raise ValueError("Scope contains missing or duplicate source-job IDs")
-    return [{"source": source, "job_id": job_id, "status": status} for source, job_id, status in rows]
+    return [{"source": source, "job_id": job_id, "status": status, "duplicate": original is not None}
+            for source, job_id, status, original in rows]
 
 
 def run_job_facts(
@@ -287,14 +288,14 @@ def run_job_interest(source: str, job_id: str, db_path: Path) -> None:
     )
 
 
-def save_scored(scope: list[dict], db_path: Path) -> int:
+def save_scored(scope: list[dict], db_path: Path, inherit_fit: bool = False) -> int:
     groups: dict[str, list[str]] = {}
     for source, job_id in _keys(scope):
         groups.setdefault(source, []).append(job_id)
-    return sum(_save_source_scored(source, ids, db_path) for source, ids in groups.items())
+    return sum(_save_source_scored(source, ids, db_path, inherit_fit) for source, ids in groups.items())
 
 
-def _save_source_scored(source: str, job_ids: list[str], db_path: Path) -> int:
+def _save_source_scored(source: str, job_ids: list[str], db_path: Path, inherit_fit: bool = False) -> int:
     if not isinstance(job_ids, list) or not job_ids:
         raise ValueError("job_ids must be a non-empty JSON array")
     results = save_records(
@@ -304,6 +305,8 @@ def _save_source_scored(source: str, job_ids: list[str], db_path: Path) -> int:
         source=source,
         force=False,
         job_ids=job_ids,
+        inherit_fit=inherit_fit,
+        interest_config_path=PROFILE_ROOT / "Driver/analyzer/interest.ini",
     )
     errors = [message for status, message in results if status == "error"]
     if errors:

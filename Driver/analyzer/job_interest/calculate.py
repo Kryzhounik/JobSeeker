@@ -307,6 +307,8 @@ def update_job_interest(
     schema_path: Path,
     config_path: Path,
 ) -> list[tuple[int, int, int, str, str]]:
+    # Does not resolve shared facts through semantic_duplicate_of; recalculating
+    # minimal duplicate records can overwrite their interest with an incomplete score.
     config = load_config(config_path)
     migrate_database(db_path=db_path, schema_path=schema_path)
 

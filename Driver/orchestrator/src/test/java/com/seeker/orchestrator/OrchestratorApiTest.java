@@ -15,8 +15,10 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -728,6 +730,73 @@ class OrchestratorApiTest {
         );
     }
 
+    @Test void savedDuplicateSkipsAgentsWithoutNewComparisons() throws Exception {
+        var original = item("1", "Java");
+        var duplicate = item("2", "Java");
+        var gateway = new FakeProcessingGateway(List.of());
+        gateway.recoveredScope = List.of(original, duplicate);
+        gateway.duplicateJobs.add(JobKey.of(duplicate));
+        var workflow = new OrchestratorApi(
+                (selection, settings, progress) -> { throw new AssertionError("No collection on resume"); },
+                (urls, prefix, progress) -> { throw new AssertionError("No URL collection"); }, gateway,
+                progress -> List.of(), 1, 10,
+                (runId, progress) -> { });
+
+        var result = workflow.resume("duplicate-run");
+
+        assertEquals(List.of(original, duplicate), result.processedScope());
+        assertEquals(2, result.savedCount());
+        assertEquals(List.of(original), gateway.scope);
+        assertEquals(List.of(new JobKey("linkedin", "1")), gateway.factsJobs);
+        assertEquals(List.of(new JobKey("linkedin", "1")), gateway.fitJobs);
+        assertEquals(List.of(new JobKey("linkedin", "1")), gateway.interestJobs);
+        assertTrue(gateway.calls.indexOf("save-scored:1") < gateway.calls.indexOf("save-scored:2:inherit-fit"));
+        assertEquals("SAVED", gateway.states.get(JobKey.of(duplicate)));
+    }
+
+    @Test void vacanciesWithoutDuplicateLinksProcessNormally() throws Exception {
+        var scope = List.of(item("1", "Java"), item("2", "Java"));
+        var gateway = new FakeProcessingGateway(List.of());
+        gateway.recoveredScope = scope;
+        var workflow = new OrchestratorApi(
+                (selection, settings, progress) -> { throw new AssertionError("No collection on resume"); },
+                (urls, prefix, progress) -> { throw new AssertionError("No URL collection"); }, gateway,
+                progress -> List.of(), 1, 10, (runId, progress) -> { });
+
+        var result = workflow.resume("duplicate-run");
+
+        var keys = scope.stream().map(JobKey::of).toList();
+        assertEquals(scope, result.processedScope());
+        assertEquals(keys, gateway.factsJobs);
+        assertEquals(keys, gateway.fitJobs);
+        assertEquals(keys, gateway.interestJobs);
+        assertFalse(gateway.calls.stream().anyMatch(call -> call.endsWith(":inherit-fit")));
+    }
+
+    @Test void resumeFinalizesPendingDuplicateAfterOriginalWasSaved() throws Exception {
+        var original = item("1", "Java");
+        var duplicate = item("2", "Java");
+        var gateway = new FakeProcessingGateway(List.of());
+        gateway.recoveredScope = List.of(original, duplicate);
+        gateway.states.put(JobKey.of(original), "SAVED");
+        gateway.duplicateJobs.add(JobKey.of(duplicate));
+        var workflow = new OrchestratorApi(
+                (selection, settings, progress) -> { throw new AssertionError("No collection on resume"); },
+                (urls, prefix, progress) -> { throw new AssertionError("No URL collection"); }, gateway,
+                progress -> List.of(), 1, 10,
+                (runId, progress) -> { });
+
+        var result = workflow.resume("duplicate-run");
+
+        assertEquals(List.of(original, duplicate), result.processedScope());
+        assertEquals(1, result.savedCount());
+        assertTrue(gateway.factsJobs.isEmpty());
+        assertTrue(gateway.fitJobs.isEmpty());
+        assertTrue(gateway.interestJobs.isEmpty());
+        assertEquals(List.of("save-scored:2:inherit-fit"), gateway.calls);
+        assertEquals("SAVED", gateway.states.get(JobKey.of(duplicate)));
+    }
+
     private static ScopeItem item(String id, String title) {
         return new ScopeItem("linkedin", id, title);
     }
@@ -865,6 +934,7 @@ class OrchestratorApiTest {
         private List<JobKey> rejectedJobs;
         private final List<String> calls = new ArrayList<>();
         private final Map<JobKey, String> states = new HashMap<>();
+        private final Set<JobKey> duplicateJobs = new HashSet<>();
         private List<ScopeItem> recoveredScope = List.of();
         private int filterInvocations;
         private String runId;
@@ -903,11 +973,12 @@ class OrchestratorApiTest {
         }
 
         @Override
-        public Map<JobKey, String> loadStatuses(List<ScopeItem> scope) {
+        public List<JobStatus> loadStatuses(List<ScopeItem> scope) {
             for (ScopeItem item : scope) {
                 states.putIfAbsent(JobKey.of(item), "CLEANED");
             }
-            return states;
+            return scope.stream().map(item -> new JobStatus(item.source(), item.jobId(),
+                    states.get(JobKey.of(item)), duplicateJobs.contains(JobKey.of(item)))).toList();
         }
 
         @Override
@@ -979,12 +1050,13 @@ class OrchestratorApiTest {
         }
 
         @Override
-        public int saveScored(List<ScopeItem> scope) {
+        public int saveScored(List<ScopeItem> scope, boolean inheritFit) {
             List<String> jobIds = ids(scope);
             savedJobs.addAll(scope.stream().map(JobKey::of).toList());
-            calls.add("save-scored:" + String.join(",", jobIds));
+            calls.add("save-scored:" + String.join(",", jobIds) + (inheritFit ? ":inherit-fit" : ""));
             scope.forEach(item -> states.put(JobKey.of(item), "SAVED"));
             return confirmedSaved == null ? jobIds.size() : confirmedSaved;
         }
+
     }
 }

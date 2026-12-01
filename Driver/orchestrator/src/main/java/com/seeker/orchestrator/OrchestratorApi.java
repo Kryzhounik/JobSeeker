@@ -241,11 +241,19 @@ public final class OrchestratorApi {
         processingGateway.updateBatch(runId, "running", "", "");
         run.preparing("Deduplication", "Comparing saved vacancy descriptions");
         deduplicate.accept(runId, run::deduplication);
-        Map<JobKey, String> statuses = new HashMap<>(processingGateway.loadStatuses(scope));
+        Map<JobKey, String> statuses = new HashMap<>();
+        Set<JobKey> duplicateKeys = new HashSet<>();
+        for (var row : processingGateway.loadStatuses(scope)) {
+            JobKey key = new JobKey(row.source(), row.jobId());
+            statuses.put(key, row.status());
+            if (row.duplicate()) duplicateKeys.add(key);
+        }
+        List<ScopeItem> originals = scope.stream()
+                .filter(item -> !duplicateKeys.contains(JobKey.of(item))).toList();
         run.count("Already saved", atStatus(scope, statuses, "SAVED").size());
         run.count("Rejected by relevance", atStatus(scope, statuses, "NONRELEVANT").size());
         Set<String> acceptedStatuses = Set.of("RELEVANT", "ANALYZED", "SCORED", "SAVED");
-        List<ScopeItem> unfiltered = atStatus(scope, statuses, "CLEANED");
+        List<ScopeItem> unfiltered = atStatus(originals, statuses, "CLEANED");
         if (!unfiltered.isEmpty()) {
             batchStage(runId, "Relevance filter");
             run.work("Relevance filter", "Filtering vacancies", 0, unfiltered.size(), null);
@@ -261,7 +269,7 @@ public final class OrchestratorApi {
                     .filter(item -> acceptedStatuses.contains(statuses.get(JobKey.of(item)))).count());
             run.work("Relevance filter", "Filtering complete", unfiltered.size(), unfiltered.size(), null);
         }
-        List<ScopeItem> remaining = scope.stream()
+        List<ScopeItem> remaining = originals.stream()
                 .filter(item -> acceptedStatuses.contains(statuses.get(JobKey.of(item)))).toList();
         List<ScopeItem> facts = atStatus(remaining, statuses, "RELEVANT");
         run.count("Relevant", remaining.size());
@@ -278,11 +286,25 @@ public final class OrchestratorApi {
         List<ScopeItem> scored = atStatus(remaining, statuses, "SCORED");
         if (!scored.isEmpty()) {
             batchStage(runId, "Saving");
-            run.saved(processingGateway.saveScored(scored));
+            run.saved(processingGateway.saveScored(scored, false));
         }
+        List<ScopeItem> duplicates = scope.stream()
+                .filter(item -> duplicateKeys.contains(JobKey.of(item)))
+                .filter(item -> !"SAVED".equals(statuses.get(JobKey.of(item)))).toList();
+        if (!duplicates.isEmpty()) {
+            batchStage(runId, "Saving");
+            run.saved(processingGateway.saveScored(duplicates, true));
+            for (var row : processingGateway.loadStatuses(duplicates)) {
+                statuses.put(new JobKey(row.source(), row.jobId()), row.status());
+            }
+        }
+        List<ScopeItem> processed = scope.stream()
+                .filter(item -> acceptedStatuses.contains(statuses.get(JobKey.of(item)))).toList();
+        run.count("Relevant", processed.size());
+        run.count("Rejected by relevance", atStatus(scope, statuses, "NONRELEVANT").size());
         processingGateway.updateBatch(runId, "complete", "", collected == null ? "" : collected.message());
         run.complete(collected == null ? "" : collected.message());
-        return new WorkflowResult(source, runId, "complete", collected, remaining,
+        return new WorkflowResult(source, runId, "complete", collected, processed,
                 atStatus(scope, statuses, "NONRELEVANT").size(), run.savedCount(),
                 collected == null ? "" : collected.message());
     }
@@ -426,7 +448,7 @@ public final class OrchestratorApi {
             processingGateway.calculateJobInterest(item.source(), item.jobId());
         }
         batchStage(runId, "Saving");
-        run.saved(processingGateway.saveScored(scope));
+        run.saved(processingGateway.saveScored(scope, false));
     }
 
     private void batchStage(String runId, String stage) {

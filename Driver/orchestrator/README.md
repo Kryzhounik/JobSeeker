@@ -1,8 +1,8 @@
 # Java workflow orchestrator
 
 This module is the Java entry point for the JobSeeker workflow. `process-batch`
-calls Collector with the configured sources, runs synchronous observational description
-deduplication on the saved batch, then sends its complete ordered scope to the
+calls Collector with the configured sources, runs synchronous description
+deduplication on the saved batch, then sends the originals to the
 existing agent relevance filter through the metered Codex CLI proxy, validates
 the returned publication identities, marks accepted jobs `RELEVANT` and rejected jobs `NONRELEVANT`
 in one transaction, runs grouped
@@ -42,7 +42,9 @@ The application performs these operations:
    once before relevance filtering. This also applies to URL collection and email
    recommendations. The operation owns its `off`/`qwen` setting (see
    [EasyReasoning documentation](../../EasyReasoning/README.md)).
-   Duplicate links do not exclude vacancies from subsequent processing;
+   Confirmed duplicates skip agent processing, inherit only the original's numeric
+   fit, and use the existing interest calculation. The duplicate link is read from the database;
+   analysis does not depend on the deduplication mode or on who saved that link.
    model errors are visible and do not stop analysis. Resume invokes the same deduplication stage; EasyReasoning skips already checked vacancies.
 2. Run the agent filter and atomically mark vacancies `RELEVANT` or `NONRELEVANT`.
 3. Extract `job_facts` in configured groups.

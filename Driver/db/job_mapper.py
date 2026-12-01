@@ -416,12 +416,14 @@ def save_job_json(
     *,
     source: str,
     source_job_id: str,
+    inherit_fit: bool = False,
 ) -> int:
     source, source_job_id = validate_identity(source, source_job_id)
-    required_text(record, "title")
+    if not inherit_fit:
+        required_text(record, "title")
     collected = connection.execute(
         """
-        SELECT source_job.id
+        SELECT source_job.id, text.collected_location, text.collected_workplace, text.collected_salary
         FROM source_jobs source_job
         JOIN source_job_texts text ON text.source_job_ref = source_job.id
         WHERE source_job.source = ? AND source_job.source_job_id = ?
@@ -434,64 +436,38 @@ def save_job_json(
             f"{source}:{source_job_id}; save collector output before analysis"
         )
     source_job_ref = int(collected[0])
-    salary = clean(record["salary"])
-    if salary.lower() == "unknown":
-        raise ValueError("salary must be empty when unavailable, not 'unknown'")
-
+    if inherit_fit:
+        values = {"location": collected[1], "remote_type": collected[2], "salary": collected[3]}
+    else:
+        salary = clean(record["salary"])
+        if salary.lower() == "unknown":
+            raise ValueError("salary must be empty when unavailable, not 'unknown'")
+        values = {
+            "status": job_status(record.get("status")),
+            "location": clean(record["location"]),
+            "remote_type": required_text(record, "remote_type"),
+            "remote_scope": clean(record["remote_scope"]),
+            "relocation": required_text(record, "relocation"),
+            "candidate_fit_reason_code": clean(record.get("candidate_fit_reason_code"), "undefined"),
+            "candidate_fit_reason": clean(record.get("candidate_fit_reason")),
+            "seniority": required_text(record, "seniority"),
+            "role": required_text(record, "role"),
+            "salary": salary,
+            "summary": clean(record["summary"]),
+            "notes": clean(record["notes"]),
+        }
+    values["job_interest"] = required_int(record, "job_interest")
+    values["candidate_fit_percent"] = required_int(record, "candidate_fit_percent")
+    columns = ", ".join(values)
+    placeholders = ", ".join("?" for _ in range(len(values) + 1))
+    updates = ", ".join(f"{column} = excluded.{column}" for column in values if column != "status")
     connection.execute(
-        """
-        INSERT INTO jobs (
-            source_job_ref,
-            status,
-            location,
-            remote_type,
-            remote_scope,
-            relocation,
-            job_interest,
-            candidate_fit_percent,
-            candidate_fit_reason_code,
-            candidate_fit_reason,
-            seniority,
-            role,
-            salary,
-            summary,
-            notes,
-            added_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now', 'localtime'))
-        ON CONFLICT(source_job_ref) DO UPDATE SET
-            location = excluded.location,
-            remote_type = excluded.remote_type,
-            remote_scope = excluded.remote_scope,
-            relocation = excluded.relocation,
-            job_interest = excluded.job_interest,
-            candidate_fit_percent = excluded.candidate_fit_percent,
-            candidate_fit_reason_code = excluded.candidate_fit_reason_code,
-            candidate_fit_reason = excluded.candidate_fit_reason,
-            seniority = excluded.seniority,
-            role = excluded.role,
-            salary = excluded.salary,
-            summary = excluded.summary,
-            notes = excluded.notes,
-            updated_at = CURRENT_TIMESTAMP
+        f"""
+        INSERT INTO jobs (source_job_ref, {columns}, added_at)
+        VALUES ({placeholders}, date('now', 'localtime'))
+        ON CONFLICT(source_job_ref) DO UPDATE SET {updates}, updated_at = CURRENT_TIMESTAMP
         """,
-        (
-            source_job_ref,
-            job_status(record.get("status")),
-            clean(record["location"]),
-            required_text(record, "remote_type"),
-            clean(record["remote_scope"]),
-            required_text(record, "relocation"),
-            required_int(record, "job_interest"),
-            required_int(record, "candidate_fit_percent"),
-            clean(record.get("candidate_fit_reason_code"), "undefined"),
-            clean(record.get("candidate_fit_reason")),
-            required_text(record, "seniority"),
-            required_text(record, "role"),
-            salary,
-            clean(record["summary"]),
-            clean(record["notes"]),
-        ),
+        (source_job_ref, *values.values()),
     )
     job_id = int(
         connection.execute(
@@ -500,8 +476,9 @@ def save_job_json(
         ).fetchone()[0]
     )
 
-    replace_languages(connection, job_id, record["languages"])
-    replace_technologies(connection, job_id, record["technologies"])
+    if not inherit_fit:
+        replace_languages(connection, job_id, record["languages"])
+        replace_technologies(connection, job_id, record["technologies"])
     mark_status(connection, source, source_job_id, "SAVED")
     return job_id
 

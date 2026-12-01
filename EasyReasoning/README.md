@@ -89,9 +89,10 @@ for batch operations is described in
 [Architecture](ARCHITECTURE.md#operation-layers-and-batch-ownership).
 Batch callers use `easyReasoning.deduplicateBatch(batchId)` to find and mark
 similar descriptions within a saved batch. Normal workflows and Resume use this
-operation; completed vacancy checks are persisted and skipped on subsequent calls. All vacancies remain available for
-analysis; model errors are reported without stopping batch processing.
-The operation is enabled with `dedup.mode=qwen` or disabled with `off` in
+operation; completed vacancy checks are persisted and skipped on subsequent calls.
+With `off`, it skips new comparisons without changing saved links.
+Model errors are reported without stopping batch processing.
+New comparisons are enabled with `dedup.mode=qwen` or disabled with `off` in
 `EasyReasoning/easy-reasoning.properties`. Its responsibilities and internal
 structure are described in [Architecture](ARCHITECTURE.md#operation-layers-and-batch-ownership).
 
