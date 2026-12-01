@@ -139,6 +139,9 @@ public final class ChatEvaluatorRunner {
               const id = message => (message?.getAttribute('data-chatgpt-search-message-ids') || '').trim().split(/\\s+/)[0];
               const text = message => {
                 if (!message) return '';
+                // Multiline content can be text nodes separated by <br>, not child text containers.
+                if (!message.querySelector(':scope > [data-conversation-role]'))
+                  return message.innerText.trim();
                 const body = Array.from(message.children)
                   .filter(child => !child.hasAttribute('data-conversation-role'))
                   .map(child => child.innerText).join('\\n');
