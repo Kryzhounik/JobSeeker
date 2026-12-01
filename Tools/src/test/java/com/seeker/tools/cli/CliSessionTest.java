@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class CliSessionTest {
+final class CliSessionTest {
     @Test
     void runsCommandsOnOneAdapterAndPreservesMultilineQuotedText() throws IOException {
         var commands = new SessionCommands();

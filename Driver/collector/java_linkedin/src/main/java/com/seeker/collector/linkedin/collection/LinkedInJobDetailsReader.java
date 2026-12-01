@@ -2,7 +2,6 @@ package com.seeker.collector.linkedin.collection;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.seeker.browser.LinkedInJobPage;
 import com.seeker.collector.linkedin.config.CollectorConfig;
 import com.seeker.logging.LogOutput;
 
@@ -10,7 +9,12 @@ import java.time.Duration;
 import java.util.Map;
 
 final class LinkedInJobDetailsReader {
+    private static final String EXPANDABLE_TEXT_SELECTOR = "[data-testid='expandable-text-box']";
+    private static final String LAZY_DETAILS_SELECTOR = "[data-testid='lazy-column']"
+            + ":has(a[href*='/jobs/view/']):has(" + EXPANDABLE_TEXT_SELECTOR + ")"
+            + ":not(:has([data-testid='lazy-column'] " + EXPANDABLE_TEXT_SELECTOR + "))";
     private static final String SEARCH_DETAILS_SELECTOR = String.join(", ",
+            LAZY_DETAILS_SELECTOR,
             "[data-testid='lazy-column']:has([id^='JobDetails_AboutTheJob_'])"
                     + ":not(:has([data-testid='lazy-column'] [id^='JobDetails_AboutTheJob_']))",
             "[data-testid='job-details']",
@@ -121,6 +125,10 @@ final class LinkedInJobDetailsReader {
             return pane.locator("[id='JobDetails_AboutTheJob_" + jobId + "']").count() > 0
                     && pane.locator("a[href*='/jobs/view/" + jobId + "/']").count() > 0;
         }
+        if (pane.locator(EXPANDABLE_TEXT_SELECTOR).count() > 0) {
+            // The URL can change before the previous vacancy's panel is replaced.
+            return pane.locator("a[href*='/jobs/view/" + jobId + "/']").count() > 0;
+        }
         if (targetPage.url().contains("currentJobId=" + jobId)
                 || targetPage.url().contains("/jobs/view/" + jobId)) {
             return true;
@@ -139,6 +147,10 @@ final class LinkedInJobDetailsReader {
     }
 
     private boolean hasDetailMarker(Locator pane, String text) {
+        Locator description = pane.locator(EXPANDABLE_TEXT_SELECTOR).first();
+        if (description.count() > 0) {
+            return !text(description.textContent()).isBlank();
+        }
         return text.contains("About the job")
                 || text.contains("Role Overview")
                 || text.contains("Requirements")
@@ -148,14 +160,35 @@ final class LinkedInJobDetailsReader {
 
     private JobDetails readDetails(Locator details, String jobId) {
         Map<String, Object> fields = stringObjectMap(details.evaluate(DETAIL_PREVIEW_SCRIPT));
-        String location = LinkedInJobPage.location(details);
+        String location = location(details);
         if (location.isBlank()) location = text(fields.get("location"));
         return new JobDetails(wrapHtml(jobId, outerHtml(details)), text(fields.get("title")),
                 text(fields.get("company")), location,
-                LinkedInJobPage.isEasyApply(details));
+                isEasyApply(details));
+    }
+
+    private boolean isEasyApply(Locator root) {
+        return root.locator("#jobs-apply-button-id[aria-label^='Easy Apply' i], "
+                + "button[aria-label^='Easy Apply' i], a[aria-label^='Easy Apply' i]").count() > 0;
+    }
+
+    private String location(Locator root) {
+        for (String selector : new String[]{
+                ".job-details-jobs-unified-top-card__tertiary-description-container",
+                ".jobs-unified-top-card__bullet",
+                "[class*='tertiary-description']"
+        }) {
+            Locator field = root.locator(selector).first();
+            if (field.count() > 0) {
+                String text = field.innerText().replaceAll("\\s+", " ").strip();
+                if (!text.isEmpty()) return text;
+            }
+        }
+        return "";
     }
 
     private String outerHtml(Locator locator) {
+        // Expandable text is already complete in the DOM; CSS only clips its display.
         return String.valueOf(locator.evaluate("element => element.outerHTML"));
     }
 

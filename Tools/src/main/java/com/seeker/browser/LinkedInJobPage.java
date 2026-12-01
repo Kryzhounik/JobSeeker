@@ -1,10 +1,9 @@
 package com.seeker.browser;
 
-import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import java.util.Map;
 
-/** Vacancy fields read from the open LinkedIn page by collector and Applier. */
+/** LinkedIn vacancy page state and external Apply control used by Applier. */
 public final class LinkedInJobPage {
     public static final String EXTERNAL_APPLY = "#jobs-apply-button-id[aria-label*='on company website' i], "
             + "a[aria-label*='on company website' i], button[aria-label*='on company website' i]";
@@ -38,24 +37,4 @@ public final class LinkedInJobPage {
     }
 
     private LinkedInJobPage() { }
-
-    public static boolean isEasyApply(Locator root) {
-        return root.locator("#jobs-apply-button-id[aria-label^='Easy Apply' i], "
-                + "button[aria-label^='Easy Apply' i], a[aria-label^='Easy Apply' i]").count() > 0;
-    }
-
-    public static String location(Locator root) {
-        for (String selector : new String[]{
-                ".job-details-jobs-unified-top-card__tertiary-description-container",
-                ".jobs-unified-top-card__bullet",
-                "[class*='tertiary-description']"
-        }) {
-            Locator field = root.locator(selector).first();
-            if (field.count() > 0) {
-                String text = field.innerText().replaceAll("\\s+", " ").strip();
-                if (!text.isEmpty()) return text;
-            }
-        }
-        return "";
-    }
 }

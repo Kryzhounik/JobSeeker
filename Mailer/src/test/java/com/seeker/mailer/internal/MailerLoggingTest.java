@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class MailerLoggingTest {
+final class MailerLoggingTest {
     @TempDir Path root;
 
     @Test

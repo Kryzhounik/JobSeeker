@@ -8,7 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class GptEvaluationFreshTest {
+final class GptEvaluationFreshTest {
     private static final int JOB_ID = 42;
 
     private static class Store implements GptEvaluation.Store {

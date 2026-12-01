@@ -24,6 +24,7 @@ public final class CollectionSettingsLoader {
                 editable(sources.contains("justjoin"), () -> JustJoinConfig.loadSearch(root)));
     }
 
+    @FunctionalInterface
     private interface SearchLoader<T> { T load() throws IOException; }
 
     private static <T> T editable(boolean enabled, SearchLoader<T> loader) throws IOException {
