@@ -21,7 +21,8 @@ public final class JobDetailController {
     @FXML private SplitPane detailSplit;
     @FXML private Hyperlink sourceLink;
     @FXML private Button openButton;
-    @FXML private Button applyButton;
+    @FXML private SplitMenuButton applyButton;
+    @FXML private MenuItem applyByUrl;
     @FXML private Button letterButton;
     @FXML private Button chatEvalButton;
     @FXML private GridPane metadataGrid;
@@ -103,7 +104,7 @@ public final class JobDetailController {
     HBox statusActions() { return statusActions; }
     SplitPane split() { return detailSplit; }
     JobActionsController.Controls actionControls() {
-        return new JobActionsController.Controls(applyButton, chatEvalButton, letterButton);
+        return new JobActionsController.Controls(applyButton, applyByUrl, chatEvalButton, letterButton);
     }
 
     void loadForNavigation(int jobId, Consumer<JobDetail> success, Consumer<Throwable> failure) {

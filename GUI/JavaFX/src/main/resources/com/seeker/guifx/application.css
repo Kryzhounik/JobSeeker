@@ -40,6 +40,10 @@
     -fx-text-fill: #50504c;
 }
 
+.apply-button:selection-unavailable > .label {
+    -fx-opacity: 0.4;
+}
+
 .background-process {
     -fx-background-color: -fx-control-inner-background;
     -fx-border-color: #929292;

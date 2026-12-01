@@ -6,13 +6,17 @@ import com.seeker.chatevaluator.GptEvaluation;
 
 import javafx.concurrent.Task;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SplitMenuButton;
+import javafx.scene.control.TextInputDialog;
 
 import java.util.function.Consumer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 final class JobActionsController {
-    record Controls(Button apply, Button eval, Button letter) { }
+    record Controls(SplitMenuButton apply, MenuItem applyByUrl, Button eval, Button letter) { }
 
     private final Controls controls;
     private final BackgroundProcessPane.Area backgroundProcesses;
@@ -37,6 +41,7 @@ final class JobActionsController {
         this.selection = selection;
         this.api = api;
         this.message = message;
+        controls.applyByUrl().setOnAction(event -> promptApplyUrl());
         refreshButtons();
     }
 
@@ -49,7 +54,10 @@ final class JobActionsController {
         JobRecord job = selection.get();
         boolean unavailable = !detailEnabled || job == null;
         controls.letter().setDisable(unavailable || letterRunning);
-        controls.apply().setDisable(unavailable || applyRunning || job.sourceUrl().isBlank() || job.easyApply());
+        controls.apply().setDisable(applyRunning);
+        controls.applyByUrl().setDisable(applyRunning || api.get() == null);
+        controls.apply().pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("selection-unavailable"),
+                unavailable || job.sourceUrl().isBlank() || job.easyApply());
         controls.eval().setDisable(unavailable || chatEvalRunning || job.sourceUrl().isBlank());
     }
 
@@ -63,15 +71,34 @@ final class JobActionsController {
 
     void startApply() {
         JobRecord job = selection.get();
-        if (applyRunning || job == null || job.sourceUrl().isBlank() || job.easyApply()) return;
+        if (!detailEnabled || job == null || job.sourceUrl().isBlank() || job.easyApply()) return;
+        startApply(job.sourceUrl());
+    }
+
+    private void promptApplyUrl() {
+        if (applyRunning || api.get() == null) return;
+        var dialog = new TextInputDialog();
+        dialog.initOwner(controls.apply().getScene().getWindow());
+        dialog.setTitle("Apply by URL");
+        dialog.setHeaderText("Vacancy URL");
+        dialog.setContentText("URL:");
+        dialog.getEditor().setPromptText("https://...");
+        dialog.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(
+                javafx.beans.binding.Bindings.createBooleanBinding(
+                        () -> dialog.getEditor().getText().isBlank(), dialog.getEditor().textProperty()));
+        dialog.showAndWait().map(String::strip).ifPresent(this::startApply);
+    }
+
+    private void startApply(String url) {
+        if (applyRunning || api.get() == null) return;
         applyRunning = true;
         refreshButtons();
         if (applyProgress == null) applyProgress = new ApplyProgressPane(backgroundProcesses);
         ApplyProgressPane progressPane = applyProgress;
-        progressPane.begin(job.sourceUrl());
+        progressPane.begin(url);
         Task<ApplierRunner.Result> task = new Task<>() {
             @Override protected ApplierRunner.Result call() throws Exception {
-                return api.get().prepareApplication(job.sourceUrl());
+                return api.get().prepareApplication(url);
             }
         };
         applyTask = task;

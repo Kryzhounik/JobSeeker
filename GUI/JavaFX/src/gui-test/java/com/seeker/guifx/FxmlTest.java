@@ -3,6 +3,7 @@ package com.seeker.guifx;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Button;
+import javafx.scene.control.SplitMenuButton;
 import javafx.scene.layout.HBox;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,13 +19,18 @@ class FxmlTest {
                 Button open = (Button) node(loader, "openButton");
                 Button eval = (Button) node(loader, "chatEvalButton");
                 Button letter = (Button) node(loader, "letterButton");
-                Button applyAction = (Button) node(loader, "applyButton");
+                SplitMenuButton applyAction = (SplitMenuButton) node(loader, "applyButton");
                 var sourceActions = ((HBox) open.getParent()).getChildren();
                 int index = sourceActions.indexOf(open);
                 if (!sourceActions.subList(index, index + 4).equals(java.util.List.of(open, eval, letter, applyAction))
                         || letter.getOnAction() == null) {
                     throw new AssertionError("Source action order or Letter handler is incorrect");
                 }
+                org.junit.jupiter.api.Assertions.assertEquals("Apply by URL...", applyAction.getItems().getFirst().getText());
+                org.junit.jupiter.api.Assertions.assertNotNull(applyAction.getItems().getFirst().getOnAction());
+                org.junit.jupiter.api.Assertions.assertFalse(applyAction.isDisabled());
+                applyAction.fire();
+                org.junit.jupiter.api.Assertions.assertTrue(((HBox) node(loader, "backgroundProcessDocks")).getChildren().isEmpty());
                 Button batch = (Button) node(loader, "batchButton");
                 Button collect = (Button) node(loader, "collectButton");
                 Button recommendations = (Button) node(loader, "recommendationsButton");
@@ -105,7 +111,7 @@ class FxmlTest {
         var buttons = MainController.class.getDeclaredMethod("setOperationButtonsDisabled", boolean.class);
         buttons.setAccessible(true);
         buttons.invoke(controller, false);
-        Button apply = (Button) node(loader, "applyButton");
+        SplitMenuButton apply = (SplitMenuButton) node(loader, "applyButton");
         for (String name : java.util.List.of("linkedinCheckButton", "refilterButton", "refilterDetailButton")) {
             if (((Button) node(loader, name)).isDisabled()) {
                 throw new AssertionError("Apply disabled unrelated action: " + name);

@@ -8,6 +8,7 @@ import com.microsoft.playwright.Playwright;
 import com.seeker.logging.LogException;
 import com.seeker.logging.LogInput;
 import com.seeker.logging.LogOutput;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.net.URI;
@@ -16,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +25,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Connects clients to one visible Chromium process that outlives those clients. */
+@Slf4j
 public final class ManagedBrowser implements AutoCloseable {
     public static final Path LINKEDIN_PROFILE_DIRECTORY = Path.of("Data/browser_profiles/linkedin");
     public static final String CDP_ENDPOINT = "http://127.0.0.1:9222";
@@ -49,10 +52,11 @@ public final class ManagedBrowser implements AutoCloseable {
             throws IOException {
         Path profile = profileDirectory.toAbsolutePath().normalize();
         Files.createDirectories(profile);
+        Process started = null;
         if (!isManagedBrowserRunning()) {
-            startBrowser(profile, browserChannel);
+            started = startBrowser(profile, browserChannel);
         }
-        awaitBrowser();
+        awaitBrowser(started);
         return attach(createPlaywright());
     }
 
@@ -142,7 +146,7 @@ public final class ManagedBrowser implements AutoCloseable {
     }
 
     @LogInput(include = {"profile", "browserChannel"})
-    private static void startBrowser(Path profile, String browserChannel) throws IOException {
+    private static Process startBrowser(Path profile, String browserChannel) throws IOException {
         Path executable = findBrowser(browserChannel);
         List<String> command = new ArrayList<>(List.of(
                 executable.toString(),
@@ -154,9 +158,24 @@ public final class ManagedBrowser implements AutoCloseable {
                 "--new-window",
                 "about:blank"
         ));
-        new ProcessBuilder(command).directory(profile.getParent().getParent().toFile())
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        Process process = new ProcessBuilder(command).directory(profile.getParent().getParent().toFile())
+                .redirectErrorStream(true).start();
+        // Drain while Chrome runs so a full output pipe cannot block browser startup.
+        Thread.startVirtualThread(() -> logBrowserOutput(process));
+        return process;
+    }
+
+    private static void logBrowserOutput(Process process) {
+        try (var output = process.inputReader(StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = output.readLine()) != null) log.info("Chrome[{}]: {}", process.pid(), line);
+            log.info("Chrome[{}] exited with code {}", process.pid(), process.waitFor());
+        } catch (IOException error) {
+            log.warn("Cannot read Chrome[{}] output", process.pid(), error);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            log.warn("Interrupted while waiting for Chrome[{}] exit", process.pid(), error);
+        }
     }
 
     private static Path findBrowser(String channel) throws IOException {
@@ -186,10 +205,14 @@ public final class ManagedBrowser implements AutoCloseable {
 
     @LogInput
     @LogOutput(duration = true)
-    private static void awaitBrowser() throws IOException {
+    private static void awaitBrowser(Process started) throws IOException {
         long deadline = System.nanoTime() + START_TIMEOUT.toNanos();
         while (System.nanoTime() < deadline) {
             if (isManagedBrowserRunning()) return;
+            if (started != null && !started.isAlive()) {
+                throw new IOException("Chrome process " + started.pid() + " exited with code "
+                        + started.exitValue() + " before CDP became available at " + CDP_ENDPOINT);
+            }
             try {
                 Thread.sleep(250);
             } catch (InterruptedException error) {
