@@ -24,6 +24,7 @@ final class CollectionSettingsPane extends VBox {
     CollectionSettingsPane(CollectionSettings settings) {
         super(10);
         initial = settings;
+        setPrefWidth(540);
         setPadding(new Insets(12));
         getStylesheets().add(CollectionSettingsPane.class.getResource("collection-settings.css").toExternalForm());
         linkedin.setSelected(settings.sources().contains("linkedin"));
@@ -131,6 +132,8 @@ final class CollectionSettingsPane extends VBox {
 
     private static StackPane sourcePane(CheckBox source, String title, Node content, TextField limit) {
         var pane = new TitledPane(title, content);
+        pane.setAnimated(false);
+        pane.setExpanded(false);
         pane.getStyleClass().add("collection-source-pane");
         source.setAccessibleText(title);
         source.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);

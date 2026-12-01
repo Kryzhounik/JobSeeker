@@ -38,28 +38,21 @@ final class ConfigController {
     }
 
     private void buildConfig(ConfigData config) {
-        Stage stage = windows.stage("Config", 560, 700);
+        Stage stage = windows.stage("Config");
         TabPane tabs = configContent(config.rows, config.settings);
         stage.setScene(new Scene(tabs));
         stage.show();
         ScrollPane collectionScroll = (ScrollPane) collectionPane.getCenter();
         collectionScroll.getContent().lookupAll(".titled-pane").forEach(node -> {
             TitledPane pane = (TitledPane) node;
-            pane.setAnimated(false);
             pane.expandedProperty().addListener((obs, old, expanded) ->
-                    Platform.runLater(() -> fitHeight(stage, tabs)));
+                    Platform.runLater(() -> WindowSupport.fitHeight(stage, tabs)));
         });
         tabs.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) ->
-                Platform.runLater(() -> fitHeight(stage, tabs)));
+                Platform.runLater(() -> WindowSupport.fitHeight(stage, tabs)));
         stage.widthProperty().addListener((obs, old, width) ->
-                Platform.runLater(() -> fitHeight(stage, tabs)));
-        fitHeight(stage, tabs);
-    }
-
-    private void fitHeight(Stage stage, TabPane tabs) {
-        tabs.applyCss();
-        double decorations = stage.getHeight() - stage.getScene().getHeight();
-        stage.setHeight(Math.ceil(tabs.prefHeight(stage.getScene().getWidth()) + decorations));
+                Platform.runLater(() -> WindowSupport.fitHeight(stage, tabs)));
+        WindowSupport.fitHeight(stage, tabs);
     }
 
     TabPane configContent(List<ConfigEntryDto> rows, CollectionSettings settings) {

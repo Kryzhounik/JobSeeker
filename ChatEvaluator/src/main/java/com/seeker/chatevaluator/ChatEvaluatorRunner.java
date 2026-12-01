@@ -367,12 +367,13 @@ public final class ChatEvaluatorRunner {
     static String completedResponse(Turn submitted, List<Turn> before, List<Turn> current) {
         if (submitted == null) return "";
         for (Turn turn : current) {
-            if (!submitted.key().equals(turn.key())
-                    || !submitted.userId().equals(turn.userId())
-                    || !submitted.userText().equals(turn.userText())) continue;
-            if (!turn.complete() || turn.response().isBlank() || turn.assistantId().isBlank()) return "";
-            boolean oldAnswer = before.stream().anyMatch(old -> old.assistantId().equals(turn.assistantId()));
-            return oldAnswer ? "" : turn.response();
+            if (submitted.key().equals(turn.key())
+                    && submitted.userId().equals(turn.userId())
+                    && submitted.userText().equals(turn.userText())) {
+                if (!turn.complete() || turn.response().isBlank() || turn.assistantId().isBlank()) return "";
+                boolean oldAnswer = before.stream().anyMatch(old -> old.assistantId().equals(turn.assistantId()));
+                return oldAnswer ? "" : turn.response();
+            }
         }
         return "";
     }

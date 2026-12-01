@@ -68,6 +68,8 @@ public final class CliRunner {
         }
     }
 
+    // null signals EOF, matching BufferedReader.readLine(), rather than an empty command.
+    @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull")
     private static String[] readCommand(BufferedReader input, DefaultParser parser) throws IOException {
         String line;
         do {

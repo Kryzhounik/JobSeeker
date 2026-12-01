@@ -56,6 +56,19 @@ final class WindowSupport {
     }
 
     Stage stage(String title, double width, double height) {
+        Stage stage = stage(title);
+        String key = title.equals("Collected jobs") ? "collected"
+                : title.toLowerCase(java.util.Locale.ROOT);
+        stage.setWidth(settingsStore.windowWidth(key, width));
+        stage.setHeight(settingsStore.windowHeight(key, height));
+        stage.setOnHiding(event -> {
+            try { settingsStore.saveWindowSize(key, stage.getWidth(), stage.getHeight()); }
+            catch (java.io.IOException error) { showError("Settings save failed", error); }
+        });
+        return stage;
+    }
+
+    Stage stage(String title) {
         Stage stage = new Stage();
         stage.sceneProperty().addListener((ignored, previous, scene) -> {
             if (scene != null) scene.getStylesheets().add(WindowSupport.class.getResource(
@@ -63,17 +76,15 @@ final class WindowSupport {
         });
         stage.initModality(Modality.NONE);
         stage.setTitle(title);
-        String key = title.equals("Collected jobs") ? "collected"
-                : title.toLowerCase(java.util.Locale.ROOT);
-        stage.setWidth(settingsStore.windowWidth(key, width));
-        stage.setHeight(settingsStore.windowHeight(key, height));
         stage.getIcons().add(new Image(WindowSupport.class.getResourceAsStream(
                 "/com/seeker/guifx/SeekerJobsIcon.png")));
-        stage.setOnHiding(event -> {
-            try { settingsStore.saveWindowSize(key, stage.getWidth(), stage.getHeight()); }
-            catch (java.io.IOException error) { showError("Settings save failed", error); }
-        });
         return stage;
+    }
+
+    static void fitHeight(javafx.stage.Window window, javafx.scene.layout.Region content) {
+        content.applyCss();
+        double decorations = window.getHeight() - window.getScene().getHeight();
+        window.setHeight(Math.ceil(content.prefHeight(window.getScene().getWidth()) + decorations));
     }
 
     <T> void restoreTableSort(TableView<T> table, String key) {

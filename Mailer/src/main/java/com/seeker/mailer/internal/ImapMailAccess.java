@@ -364,9 +364,11 @@ public final class ImapMailAccess {
                     var messages = messagesInRange(uids, lastUid, throughUid);
                     for (var entry : messages.entrySet()) {
                         Message message = entry.getValue();
-                        List<String> extracted = extractRecommendation(message, settings, mail.username);
-                        if (extracted == null) filtered++;
-                        else urls.addAll(extracted);
+                        if (RecommendationParser.rejection(message, settings, mail.username) != null) {
+                            filtered++;
+                        } else {
+                            urls.addAll(extractRecommendation(message));
+                        }
                         if (message.isExpunged()) throw new MailException("Message disappeared during recommendation scan");
                         lastUid = entry.getKey();
                         progress.accept(new RecommendationStats(++checked, filtered, urls.size()));
@@ -402,10 +404,9 @@ public final class ImapMailAccess {
         return messages;
     }
 
-    @LogOutput(include = "#result", condition = "#result != null")
-    private List<String> extractRecommendation(Message message, RecommendationSettings settings, String username)
+    @LogOutput(include = "#result")
+    private List<String> extractRecommendation(Message message)
             throws MessagingException, IOException {
-        if (RecommendationParser.rejection(message, settings, username) != null) return null;
         String template = RecommendationParser.header(message, "X-LinkedIn-Template");
         if (message instanceof IMAPMessage imap) imap.setPeek(true);
         return RecommendationParser.extract(message, template);

@@ -1,6 +1,7 @@
 package com.seeker.guifx;
 
 import com.seeker.collector.common.CollectionSettings;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
@@ -19,13 +20,14 @@ final class CollectionSettingsDialog extends Dialog<CollectionSettings> {
         error.setWrapText(true);
         var scroll = new ScrollPane(editor);
         scroll.setFitToWidth(true);
-        scroll.setPrefViewportWidth(720);
-        scroll.setPrefViewportHeight(570);
-        scroll.setMinHeight(450);
         VBox.setVgrow(scroll, Priority.ALWAYS);
         getDialogPane().setContent(new VBox(8, scroll, error));
-        getDialogPane().setPrefSize(780, 720);
-        getDialogPane().setMinSize(620, 560);
+        editor.lookupAll(".titled-pane").forEach(node ->
+                ((TitledPane) node).expandedProperty().addListener((obs, old, expanded) ->
+                        Platform.runLater(this::fitHeight)));
+        getDialogPane().widthProperty().addListener((obs, old, width) ->
+                Platform.runLater(this::fitHeight));
+        setOnShown(event -> fitHeight());
         var confirm = new ButtonType("Confirm", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
         getDialogPane().lookupButton(confirm).addEventFilter(ActionEvent.ACTION, event -> {
@@ -33,5 +35,9 @@ final class CollectionSettingsDialog extends Dialog<CollectionSettings> {
             catch (IllegalArgumentException ex) { error.setText(ex.getMessage()); event.consume(); }
         });
         setResultConverter(button -> button == confirm ? editor.settings() : null);
+    }
+
+    private void fitHeight() {
+        if (isShowing()) WindowSupport.fitHeight(getDialogPane().getScene().getWindow(), getDialogPane());
     }
 }

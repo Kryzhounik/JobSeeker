@@ -44,6 +44,10 @@ class CollectionSettingsPaneTest {
                 assertEquals(single, singleEditor.settings());
                 assertTrue(((CheckBox) singleEditor.lookup("#source-justjoin")).isDisabled());
                 var editor = new CollectionSettingsPane(saved);
+                assertEquals(540, editor.prefWidth(-1));
+                assertTrue(editor.lookupAll(".titled-pane").stream()
+                        .map(TitledPane.class::cast).noneMatch(TitledPane::isExpanded));
+                expandLinkedIn(editor);
                 new Scene(editor, 780, 750);
                 editor.resize(780, 750);
                 editor.applyCss(); editor.layout();
@@ -208,11 +212,20 @@ class CollectionSettingsPaneTest {
                     tabs.getSelectionModel().select(1);
                     new Scene(tabs, 820, 760);
                     tabs.applyCss(); tabs.layout();
+                    var configSections = tabs.lookupAll(".titled-pane").stream()
+                            .map(TitledPane.class::cast).toList();
+                    assertEquals(2, configSections.size());
+                    assertTrue(configSections.stream().noneMatch(TitledPane::isExpanded));
+                    var linkedinSection = configSections.stream()
+                            .filter(pane -> pane.getText().equals("LinkedIn")).findFirst().orElseThrow();
+                    linkedinSection.setExpanded(true);
+                    tabs.applyCss(); tabs.layout();
                     assertNotNull(tabs.lookup("#li-keywords"));
-                    snapshot(tabs, "config-collection.png", 820, 760);
+                    linkedinSection.setExpanded(false);
+                    snapshot(tabs, "config-collection.png");
                     var preview = reopened.getDialogPane();
                     reopened.setDialogPane(new DialogPane());
-                    snapshot(preview, "confirm-batch.png", 800, 750);
+                    snapshot(preview, "confirm-batch.png");
                 } finally { windowsSupport.shutdown(); }
                 return null;
             });
@@ -234,9 +247,18 @@ class CollectionSettingsPaneTest {
     }
 
     private static void reorderKeywords(Parent root) {
+        expandLinkedIn(root);
         list(root, "li-keywords").getSelectionModel().select(0);
         button(root, "li-query-down").fire();
         assertEquals(List.of("AI", "Java"), list(root, "li-keywords").getItems());
+    }
+
+    private static void expandLinkedIn(Parent root) {
+        root.lookupAll(".titled-pane").stream().map(TitledPane.class::cast)
+                .filter(pane -> pane.getText().equals("LinkedIn"))
+                .forEach(pane -> pane.setExpanded(true));
+        root.applyCss();
+        root.layout();
     }
 
     private static CollectionSettings withKeywords(CollectionSettings settings, List<String> keywords) {
@@ -248,24 +270,28 @@ class CollectionSettingsPaneTest {
     }
 
     /** Render off screen: no window is shown or focused. */
-    private static void snapshot(javafx.scene.layout.Region root, String name, int width, int height) throws Exception {
+    private static void snapshot(javafx.scene.layout.Region root, String name) throws Exception {
         if (root.getScene() != null && root.getScene().getRoot() == root)
             root.getScene().setRoot(new javafx.scene.Group());
         var canvas = new javafx.scene.layout.StackPane(root);
-        new Scene(canvas, width, height);
+        new Scene(canvas);
+        canvas.applyCss();
+        int width = (int) Math.ceil(root.prefWidth(-1));
+        int height = (int) Math.ceil(root.prefHeight(width));
+        assertTrue(width >= 540 && width < 620, "Host must follow the shared editor width: " + width);
         canvas.resize(width, height); canvas.applyCss(); canvas.layout();
         if (root instanceof DialogPane dialog) {
-            assertTrue(dialog.getContent().getLayoutBounds().getHeight() > 500);
+            assertTrue(dialog.getContent().getLayoutBounds().getHeight() > 0);
             ((javafx.scene.layout.VBox) dialog.getContent()).layout();
             assertTrue(((javafx.scene.layout.VBox) dialog.getContent()).getChildren().getFirst()
-                    .getLayoutBounds().getHeight() >= 450);
+                    .getLayoutBounds().getHeight() > 0);
         }
         var image = canvas.snapshot(null, null);
         var pixels = new java.awt.image.BufferedImage((int) image.getWidth(), (int) image.getHeight(),
                 java.awt.image.BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < pixels.getHeight(); y++) for (int x = 0; x < pixels.getWidth(); x++)
             pixels.setRGB(x, y, image.getPixelReader().getArgb(x, y));
-        Path output = Path.of(System.getProperty("java.io.tmpdir")).resolve("collection-settings-ui");
+        Path output = ClientData.findProjectRoot().resolve("tmp/collection-settings-ui");
         Files.createDirectories(output);
         javax.imageio.ImageIO.write(pixels, "png", output.resolve(name).toFile());
     }
