@@ -118,3 +118,31 @@ Scanner проходит сохранённые вакансии: ID без ка
 
 Результат: вакансии обрабатываются по мере сохранения, окончание сбора и
 окончание потока различаются, Collector сохраняет независимость от дедупликации.
+
+## Длинные описания не помещаются в контекст дедупа
+
+Приоритет: **MINOR**. Сейчас запрос сверх лимита 4096 токенов приводит к
+исключению более длинной вакансии из сравнений. Простого исключения недостаточно:
+разобрать и реализовать способ сравнения таких описаний без молчаливого обрезания
+входа. Конкретное решение пока не выбрано.
+
+Наблюдения пользователя (число токенов полного запроса, повторно не измерялось):
+
+| Первая вакансия: ID в БД / LinkedIn | Вторая вакансия: ID в БД / LinkedIn | Токенов |
+| --- | --- | ---: |
+| 3654 / [4489021678](https://www.linkedin.com/jobs/view/4489021678/) | 3655 / [4489017746](https://www.linkedin.com/jobs/view/4489017746/) | 4860 |
+| 3655 / [4489017746](https://www.linkedin.com/jobs/view/4489017746/) | 3656 / [4489027302](https://www.linkedin.com/jobs/view/4489027302/) | 4856 |
+| 3661 / [4489027301](https://www.linkedin.com/jobs/view/4489027301/) | 3656 / [4489027302](https://www.linkedin.com/jobs/view/4489027302/) | 4855 |
+| 3663 / [4489024575](https://www.linkedin.com/jobs/view/4489024575/) | 3656 / [4489027302](https://www.linkedin.com/jobs/view/4489027302/) | 4854 |
+| 3664 / [4489021676](https://www.linkedin.com/jobs/view/4489021676/) | 3656 / [4489027302](https://www.linkedin.com/jobs/view/4489027302/) | 4852 |
+
+Материалы к задаче: точные копии `readable_text` из БД, без дополнительной обработки:
+[4489021678](backlog-resources/long-descriptions/4489021678.txt),
+[4489017746](backlog-resources/long-descriptions/4489017746.txt),
+[4489027302](backlog-resources/long-descriptions/4489027302.txt),
+[4489027301](backlog-resources/long-descriptions/4489027301.txt),
+[4489024575](backlog-resources/long-descriptions/4489024575.txt),
+[4489021676](backlog-resources/long-descriptions/4489021676.txt).
+Исходные HTML найдены для всех шести вакансий; к задаче приложена одна
+[неизменённая копия RAW HTML 4489021678](backlog-resources/long-descriptions/4489021678.html)
+из `Data/raw/linkedin/pages/4489021678.html`.
