@@ -45,7 +45,7 @@ class CollectionSettingsPaneTest {
                 assertTrue(((CheckBox) singleEditor.lookup("#source-justjoin")).isDisabled());
                 var editor = new CollectionSettingsPane(saved);
                 assertEquals(540, editor.prefWidth(-1));
-                assertTrue(editor.lookupAll(".titled-pane").stream()
+                assertTrue(editor.lookupAll(".collection-source-pane").stream()
                         .map(TitledPane.class::cast).noneMatch(TitledPane::isExpanded));
                 expandLinkedIn(editor);
                 new Scene(editor, 780, 750);
@@ -212,9 +212,16 @@ class CollectionSettingsPaneTest {
                     tabs.getSelectionModel().select(1);
                     new Scene(tabs, 820, 760);
                     tabs.applyCss(); tabs.layout();
-                    var configSections = tabs.lookupAll(".titled-pane").stream()
+                    var collectionContent = (javafx.scene.layout.BorderPane) tabs.getTabs().get(1).getContent();
+                    var configEditor = (CollectionSettingsPane) ((ScrollPane) collectionContent.getCenter()).getContent();
+                    var configSections = configEditor.lookupAll(".collection-source-pane").stream()
                             .map(TitledPane.class::cast).toList();
-                    assertEquals(2, configSections.size());
+                    assertEquals(2, configSections.size(), () -> configSections.stream()
+                            .map(pane -> pane.getText() + " " + pane.getStyleClass()
+                                    + " parent=" + pane.getParent().getClass().getSimpleName())
+                            .toList().toString());
+                    assertEquals(List.of("JustJoinIT", "LinkedIn"), configSections.stream()
+                            .map(TitledPane::getText).sorted().toList());
                     assertTrue(configSections.stream().noneMatch(TitledPane::isExpanded));
                     var linkedinSection = configSections.stream()
                             .filter(pane -> pane.getText().equals("LinkedIn")).findFirst().orElseThrow();
@@ -254,7 +261,7 @@ class CollectionSettingsPaneTest {
     }
 
     private static void expandLinkedIn(Parent root) {
-        root.lookupAll(".titled-pane").stream().map(TitledPane.class::cast)
+        root.lookupAll(".collection-source-pane").stream().map(TitledPane.class::cast)
                 .filter(pane -> pane.getText().equals("LinkedIn"))
                 .forEach(pane -> pane.setExpanded(true));
         root.applyCss();

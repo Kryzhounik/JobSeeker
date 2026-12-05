@@ -151,8 +151,9 @@ public final class ChatEvaluatorRunner {
                 id(assistant), text(assistant),
                 turn.querySelector('[data-talvt-turn-state]')?.getAttribute('data-talvt-turn-state') === 'complete'];
             });
+              const composerText = editor ? (editor.innerText || editor.value || '') : '';
               return {stage, key, turns, historyHeight: history?.scrollHeight || 0, document: document.readyState,
-                composerEmpty: !!editor && !(editor.innerText || editor.value || '').trim()};
+                composerText, composerEmpty: !!editor && !composerText.trim()};
             }
             """, COMPOSER_SELECTOR);
     }
@@ -172,7 +173,7 @@ public final class ChatEvaluatorRunner {
     static String sendAndAwait(Page page, String chatUrl, String message) throws IOException {
         try (var interaction = new BrowserInteraction(page, ChatEvaluatorRunner::conversationData)) {
             interaction.fill("entering the vacancy message", ":is(" + COMPOSER_SELECTOR + "):visible", message);
-            List<Turn> before = interaction.await("checking history before sending", BrowserInteraction.ACTION, () -> {
+            Map<?, ?> beforeState = interaction.await("checking history before sending", BrowserInteraction.ACTION, () -> {
                 requireConversation(page, chatUrl);
                 var state = conversationState(page);
                 requireNoObstacle(state);
@@ -180,8 +181,12 @@ public final class ChatEvaluatorRunner {
                     return BrowserInteraction.Observation.pending(state.get("stage").toString(), state.get("stage").toString());
                 List<Turn> turns = turns(state);
                 return turns.isEmpty() ? BrowserInteraction.Observation.pending("", "waiting for history")
-                        : BrowserInteraction.Observation.ready(turns);
+                        : BrowserInteraction.Observation.ready(state);
             });
+            List<Turn> before = turns(beforeState);
+            // Chromium can change rendered line breaks when filling contenteditable.
+            // Confirm the text actually submitted from the editor, using the same DOM representation.
+            String submittedMessage = (String) beforeState.get("composerText");
             requireConversation(page, chatUrl);
             interaction.clickOnce("sending the vacancy message",
                     "form:has(:is(" + COMPOSER_SELECTOR + ")) button[type='submit']");
@@ -193,7 +198,7 @@ public final class ChatEvaluatorRunner {
                 requireNoObstacle(state);
                 List<Turn> turns = turns(state);
                 boolean empty = Boolean.TRUE.equals(state.get("composerEmpty"));
-                Turn turn = submittedTurn(before, turns, message, empty);
+                Turn turn = submittedTurn(before, turns, submittedMessage, empty);
                 return turn == null ? BrowserInteraction.Observation.pending("", "new message ID not confirmed")
                         : BrowserInteraction.Observation.ready(turn);
             });

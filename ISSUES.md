@@ -50,3 +50,38 @@ Distinguish substantive evaluations, including negative recommendations, from
 replies that cannot evaluate the vacancy or request its text. The latter must
 not count as successful cached evaluations or prevent a new evaluation.
 Account for such replies already present in the database when fixing this.
+
+## Programming-language alternatives lost before the post-agent hard filter
+
+Two confirmed vacancies received zero fit for missing Go even though their
+requirements explicitly accept candidates with experience in another language:
+
+- `jobs.id = 3301`, LinkedIn `4490301710`, Cast AI,
+  **Senior Software Engineer | AI Agents & Cloud Platform (Cast Pilot team)**.
+  Source: "Production experience with Go is strongly preferred; candidates
+  without Go should demonstrate strong systems programming skills in a
+  comparable language."
+  Stored technology: `Go`, `core`, `regular`, rank `3`.
+  Zero reason: `tech - core programming language missing: Go rank 3`.
+- `jobs.id = 3662`, LinkedIn `4489008974`, Pindrop,
+  **Senior Software Engineer, Capture (Contract Position)**.
+  Source: "Strong proficiency in Go (Golang) or a comparable compiled language,
+  with strong Linux/Unix, networking, concurrency, and performance tuning
+  fundamentals."
+  Stored technology: `Go`, `core`, `advanced`, rank `4`.
+  Zero reason: `tech - core programming language missing: Go rank 4`.
+
+In both cases the saved notes acknowledge the accepted alternative, but the
+structured technology name contains only Go. The original wording survives
+in `job_technologies.raw_value`. The post-agent
+`evaluate_core_programming_languages` operation in
+`Driver/analyzer/candidate_fit/filter.py` evaluates the structured name,
+requirement type, and rank; it does not recover that alternative from the
+original wording. Neither vacancy was rejected by the pre-agent content filter.
+
+Preserve accepted programming-language alternatives through fact extraction
+and ensure the post-agent hard filter respects them, including open-ended
+alternatives such as "a comparable language". Missing the named preferred
+language alone must not cause an unconditional zero in these cases. This does
+not establish that the candidate meets the alternative or all other vacancy
+requirements; those still need evaluation.
