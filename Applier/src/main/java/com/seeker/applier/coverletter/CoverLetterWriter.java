@@ -2,6 +2,9 @@ package com.seeker.applier.coverletter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.seeker.codex.CodexClient;
+import com.seeker.logging.LogInput;
+import com.seeker.logging.LogOutput;
+import com.seeker.logging.LogException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
@@ -15,6 +18,9 @@ import java.time.Instant;
 public final class CoverLetterWriter {
     private final Path root;
     public CoverLetterWriter(Path root) { this.root = root.toAbsolutePath().normalize(); }
+    @LogInput(include = {"jobId"})
+    @LogOutput(duration = true)
+    @LogException
     public String generate(long jobId) throws IOException, InterruptedException, UsageLimitExceededException {
         if (jobId <= 0) throw new IllegalArgumentException("Expected a positive jobs.id");
         Properties runtime = new Properties();
@@ -46,6 +52,9 @@ public final class CoverLetterWriter {
             return text.asText();
         } finally { Files.deleteIfExists(input); }
     }
+    @LogInput(include = {"database", "jobId"})
+    @LogOutput(duration = true)
+    @LogException
     byte[] loadContext(String python, Path database, long jobId) throws IOException, InterruptedException {
         Process lookup = new ProcessBuilder(python, root.resolve("Applier/cover_letter_job.py").toString(),
                 database.toString(), Long.toString(jobId))
@@ -54,9 +63,15 @@ public final class CoverLetterWriter {
         if (lookup.waitFor() != 0) throw new IllegalArgumentException("Cannot load cover-letter context for jobs.id=" + jobId);
         return input;
     }
+    @LogInput
+    @LogOutput(duration = true)
+    @LogException
     String invokeCodex(List<String> command) throws IOException, InterruptedException, UsageLimitExceededException {
         return CodexClient.call(command, root);
     }
+    @LogInput(include = {"database", "jobId"})
+    @LogOutput(duration = true)
+    @LogException
     void saveLetter(String python, Path database, long jobId, String letter) throws IOException, InterruptedException {
         Process save = new ProcessBuilder(python, root.resolve("Applier/cover_letter_job.py").toString(),
                 database.toString(), Long.toString(jobId), "--save")
@@ -67,6 +82,9 @@ public final class CoverLetterWriter {
         }
         if (save.waitFor() != 0) throw new IOException("Cannot save cover letter for jobs.id=" + jobId);
     }
+    @LogInput(include = {"jobId", "output"})
+    @LogOutput(duration = true)
+    @LogException
     public Path generate(long jobId, Path output) throws IOException, InterruptedException, UsageLimitExceededException {
         String text = generate(jobId);
         Path path = root.resolve(output).normalize();
