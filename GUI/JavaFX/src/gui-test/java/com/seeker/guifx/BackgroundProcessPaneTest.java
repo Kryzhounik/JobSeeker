@@ -138,23 +138,30 @@ class BackgroundProcessPaneTest {
         HBox docks = new HBox();
         GptEvaluationProgressPane evaluation = new GptEvaluationProgressPane(
                 new BackgroundProcessPane.Area(overlay, docks));
+        var sends = new java.util.concurrent.atomic.AtomicInteger();
+        evaluation.setOnSendText(sends::incrementAndGet);
         VBox panel = (VBox) overlay.getChildren().getFirst();
         VBox body = content(panel);
         TextField url = (TextField) body.getChildren().get(1);
         TextArea answer = (TextArea) body.getChildren().get(2);
         VBox errors = (VBox) body.getChildren().get(3);
         TextArea error = (TextArea) errors.getChildren().getLast();
+        Button sendText = (Button) body.getChildren().getLast();
         HBox badge = (HBox) docks.getChildren().getFirst();
         ToggleButton toggle = (ToggleButton) badge.getChildren().getFirst();
         Button close = (Button) badge.getChildren().getLast();
         evaluation.begin("https://example.com/job");
         assertState(badge, "running");
-        if (body.getChildren().size() != 4 || !url.getText().equals("https://example.com/job")
+        if (body.getChildren().size() != 5 || !url.getText().equals("https://example.com/job")
                 || !answer.getText().isEmpty() || errors.isVisible() || errors.isManaged()) {
             throw new AssertionError("GPT Eval shows extra fields or stale error content");
         }
+        if (!sendText.isDisabled()) throw new AssertionError("Send text is active before an answer");
         String fullAnswer = "Full evaluation\n" + "Long answer paragraph. ".repeat(200);
         evaluation.complete(new GptEvaluation.Result(123, fullAnswer, "2026-10-29T12:00:00Z"));
+        if (sendText.isDisabled()) throw new AssertionError("Send text is inactive after an answer");
+        sendText.fire();
+        if (sends.get() != 1) throw new AssertionError("Send text callback was not invoked");
         assertState(badge, "completed");
         if (!answer.getText().equals(fullAnswer) || answer.isEditable() || !answer.isWrapText()
                 || errors.isManaged() || !close.isVisible() || answer.getCaretPosition() != 0) {
@@ -164,6 +171,14 @@ class BackgroundProcessPaneTest {
         toggle.fire();
         if (!panel.isVisible() || !answer.getText().equals(fullAnswer)) {
             throw new AssertionError("GPT Eval minimize/reopen lost the answer");
+        }
+        evaluation.begin("https://example.com/job", true);
+        if (!sendText.isDisabled() || !answer.getText().equals(fullAnswer)) {
+            throw new AssertionError("Text submission lost the previous answer or permits a second submission");
+        }
+        evaluation.fail(new IllegalStateException("Text submission failed"));
+        if (!answer.getText().equals(fullAnswer) || sendText.isDisabled()) {
+            throw new AssertionError("Failed text submission lost the answer or blocked manual retry");
         }
         evaluation.begin("https://example.com/next");
         evaluation.fail(new IllegalStateException("Evaluation failed", new Exception("Browser disconnected")));

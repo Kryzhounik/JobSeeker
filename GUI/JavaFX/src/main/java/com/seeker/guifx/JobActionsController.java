@@ -123,16 +123,21 @@ final class JobActionsController {
     void startChatEval() {
         JobRecord job = selection.get();
         if (chatEvalRunning || api.get() == null || job == null || job.sourceUrl().isBlank()) return;
-        int jobId = job.jobId();
-        String url = job.sourceUrl();
+        startChatEval(job.jobId(), job.sourceUrl(), false);
+    }
+
+    private void startChatEval(int jobId, String url, boolean sendText) {
+        if (chatEvalRunning || api.get() == null) return;
         chatEvalRunning = true;
         refreshButtons();
         if (chatEvalProgress == null) chatEvalProgress = new GptEvaluationProgressPane(backgroundProcesses);
         GptEvaluationProgressPane progressPane = chatEvalProgress;
-        progressPane.begin(url);
+        progressPane.setOnSendText(() -> startChatEval(jobId, url, true));
+        progressPane.begin(url, sendText);
         Task<GptEvaluation.Result> task = new Task<>() {
             @Override protected GptEvaluation.Result call() throws Exception {
-                return api.get().evaluateWithChatGPT(url, jobId);
+                return sendText ? api.get().evaluateTextWithChatGPT(jobId)
+                        : api.get().evaluateWithChatGPT(url, jobId);
             }
         };
         chatEvalTask = task;
