@@ -96,8 +96,7 @@ The error and existing `codex_invocations.error_message` include the directory
 path. Successful calls do not create these files. CLI diagnostics are enabled
 only for the child process through `RUST_LOG=warn,codex_api=debug,codex_core::client=debug`;
 HTTP details, request IDs and retry headers are available when the CLI emits them.
-Debug stderr is kept out of ordinary error messages. The proxy does not separately
-dump prompts or the environment, add retries, or change model/session settings.
+Debug stderr is kept out of ordinary error messages.
 See the [official diagnostics documentation](https://learn.chatgpt.com/docs/config-file/environment-variables).
 
 `--json-result` provides a structured result/error response for process callers. Normal CLI
