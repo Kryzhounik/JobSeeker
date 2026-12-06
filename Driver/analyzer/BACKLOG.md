@@ -1,5 +1,14 @@
 # Analyzer backlog
 
+## Optional human-language requirements in Candidate Fit
+
+Priority: Minor.
+
+Add representation of optional human-language requirements and account for them
+in Candidate Fit. Distinguish them from mandatory requirements so they cannot
+cause a hard rejection. Until the data and scoring model is ready, ignore these
+optional requirements as described in [architecture](ARCHITECTURE.md).
+
 ## Preserve broader accepted alternatives in core requirements
 
 Priority: High.
