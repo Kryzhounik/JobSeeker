@@ -158,7 +158,7 @@ final class CliSessionTest {
         }
     }
 
-    private static class Output {
+    private static final class Output {
         private final StringWriter stdout = new StringWriter();
         private final StringWriter stderr = new StringWriter();
 

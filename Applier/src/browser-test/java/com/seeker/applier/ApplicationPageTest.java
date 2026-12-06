@@ -1,94 +1,100 @@
 package com.seeker.applier;
 
 import com.microsoft.playwright.*;
-import org.junit.jupiter.api.*;
+import java.io.IOException;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ApplicationPageTest {
-    static Playwright playwright;
-    static Browser browser;
+    private static Playwright playwright;
+    private static Browser browser;
     @BeforeAll static void start() {
         playwright = Playwright.create();
         browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
     }
     @AfterAll static void stop() { browser.close(); playwright.close(); }
 
-    static final String JOB = "<h1>Java engineer</h1><article class='jobs-description__container'>Requirements</article>";
+    private static final String JOB = "<h1>Java engineer</h1><article class='jobs-description__container'>Requirements</article>";
+    private static final String LINKEDIN_ROUTE = "https://linkedin.test/**";
+    private static final String JOB_URL = "https://linkedin.test/jobs/1";
+    private static final String HTML_CONTENT_TYPE = "text/html";
 
-    @Test void readyDescriptionDoesNotRequireH1OrWaitForRecommendationSpinner() throws Exception {
+    @Test void readyDescriptionDoesNotRequireH1OrWaitForRecommendationSpinner() throws IOException {
         for (String title : new String[]{"<p>Java engineer</p>", "<a href='/jobs/view/1'>Java engineer</a>"}) {
             try (var context = browser.newContext()) {
                 context.setOffline(true);
-                context.route("https://linkedin.test/**", r -> r.fulfill(new Route.FulfillOptions().setContentType("text/html")
+                context.route(LINKEDIN_ROUTE, r -> r.fulfill(new Route.FulfillOptions().setContentType(HTML_CONTENT_TYPE)
                         .setBody("<main class='jobs-details'>" + title + "<article class='jobs-description__container'>Requirements</article>"
                                 + "<aside><div role='progressbar'>Recommendations loading</div></aside>"
                                 + "<button aria-label='Apply on company website'>Apply</button></main>")));
-                var state = ApplierRunner.openVacancy(context.newPage(), "https://linkedin.test/jobs/1");
+                var state = ApplierRunner.openVacancy(context.newPage(), JOB_URL);
                 assertEquals(true, state.get("description"));
                 assertEquals(true, state.get("apply"));
             }
         }
     }
 
-    @Test void waitsForLateApplyAfterVacancyDetails() throws Exception {
+    @Test void waitsForLateApplyAfterVacancyDetails() throws IOException {
         try (var context = browser.newContext()) {
             context.setOffline(true);
-            context.route("https://linkedin.test/**", r -> r.fulfill(new Route.FulfillOptions().setContentType("text/html")
+            context.route(LINKEDIN_ROUTE, r -> r.fulfill(new Route.FulfillOptions().setContentType(HTML_CONTENT_TYPE)
                     .setBody(JOB + "<script>setTimeout(() => { document.body.innerHTML += '<button aria-label=\"Apply on company website\">Apply</button>'; }, 1300)</script>")));
             Page page = context.newPage();
-            var state = ApplierRunner.openVacancy(page, "https://linkedin.test/jobs/1");
+            var state = ApplierRunner.openVacancy(page, JOB_URL);
             assertEquals(true, state.get("apply"));
         }
     }
 
-    @Test void recognizesDelayedEasyApplyBeforeAnyClick() throws Exception {
+    @Test void recognizesDelayedEasyApplyBeforeAnyClick() throws IOException {
         try (var context = browser.newContext()) {
             context.setOffline(true);
-            context.route("https://linkedin.test/**", r -> r.fulfill(new Route.FulfillOptions().setContentType("text/html")
+            context.route(LINKEDIN_ROUTE, r -> r.fulfill(new Route.FulfillOptions().setContentType(HTML_CONTENT_TYPE)
                     .setBody(JOB + "<script>setTimeout(() => { document.body.innerHTML += '<button aria-label=\"Easy Apply\">Apply</button>'; }, 500)</script>")));
-            var state = ApplierRunner.openVacancy(context.newPage(), "https://linkedin.test/jobs/1");
+            var state = ApplierRunner.openVacancy(context.newPage(), JOB_URL);
             assertEquals(true, state.get("easy"));
         }
     }
 
-    @Test void delayedPopupConfirmationDoesNotClickTheOriginalLinkAgain() throws Exception {
+    @Test void delayedPopupConfirmationDoesNotClickTheOriginalLinkAgain() throws IOException {
         try (var context = browser.newContext()) {
             context.setOffline(true);
             context.route("https://employer.test/**", r -> r.fulfill(new Route.FulfillOptions()
-                    .setContentType("text/html").setBody("<main><form><input></form>Application</main>")));
-            context.route("https://linkedin.test/**", r -> r.fulfill(new Route.FulfillOptions().setContentType("text/html")
+                    .setContentType(HTML_CONTENT_TYPE).setBody("<main><form><input></form>Application</main>")));
+            context.route(LINKEDIN_ROUTE, r -> r.fulfill(new Route.FulfillOptions().setContentType(HTML_CONTENT_TYPE)
                     .setBody(JOB + """
                         <a aria-label='Apply on company website' href='https://employer.test/form'
                           onclick="event.preventDefault(); window.clicks=(window.clicks||0)+1;
                           const popup=window.open('about:blank'); setTimeout(() => popup.location.href=this.href, 1200)">Apply</a>
                         """)));
             Page page = context.newPage();
-            ApplierRunner.openVacancy(page, "https://linkedin.test/jobs/1");
+            ApplierRunner.openVacancy(page, JOB_URL);
             Page result = ApplierRunner.openApplication(page);
             assertEquals("https://employer.test/form", result.url());
             assertEquals(1, ((Number) page.evaluate("window.clicks")).intValue());
         }
     }
 
-    @Test void followsLinkedInConfirmationToANoopenerFormTab() throws Exception {
+    @Test void followsLinkedInConfirmationToANoopenerFormTab() throws IOException {
         try (var context = browser.newContext()) {
             context.setOffline(true);
             context.route("https://employer.test/**", r -> r.fulfill(new Route.FulfillOptions()
-                    .setContentType("text/html").setBody("<main><form><input></form>Application</main>")));
-            context.route("https://linkedin.test/**", r -> r.fulfill(new Route.FulfillOptions().setContentType("text/html")
+                    .setContentType(HTML_CONTENT_TYPE).setBody("<main><form><input></form>Application</main>")));
+            context.route(LINKEDIN_ROUTE, r -> r.fulfill(new Route.FulfillOptions().setContentType(HTML_CONTENT_TYPE)
                     .setBody(JOB + """
                         <button aria-label='Apply on company website' onclick="window.initialClicks=(window.initialClicks||0)+1;
                         document.querySelector('aside').innerHTML=`<a aria-label='Apply on company website' target='_blank'
                         rel='noopener' href='https://employer.test/form'>Continue</a>`">Apply</button><aside></aside>
                         """)));
             Page page = context.newPage();
-            ApplierRunner.openVacancy(page, "https://linkedin.test/jobs/1");
+            ApplierRunner.openVacancy(page, JOB_URL);
             assertEquals("https://employer.test/form", ApplierRunner.openApplication(page).url());
             assertEquals(1, ((Number) page.evaluate("window.initialClicks")).intValue());
         }
     }
 
-    @Test void followsPopupAndSameTabRedirectsWithDelayedDestination() throws Exception {
+    @Test void followsPopupAndSameTabRedirectsWithDelayedDestination() throws IOException {
         var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
         int port = server.getAddress().getPort();
         server.createContext("/", exchange -> {
@@ -111,7 +117,7 @@ class ApplicationPageTest {
                                 + "\">Apply</button>";
                     }
                     byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                    exchange.getResponseHeaders().add("Content-Type", "text/html");
+                    exchange.getResponseHeaders().add("Content-Type", HTML_CONTENT_TYPE);
                     exchange.sendResponseHeaders(200, bytes.length);
                     exchange.getResponseBody().write(bytes);
                 }
