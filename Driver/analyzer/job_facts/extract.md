@@ -168,11 +168,11 @@ Location and remote-work rules:
   never narrow or replace the listed set.
 - Use a geographic reference only when it answers: "Where may the candidate
   perform this role?"
-- Determine `remote_type` from whether physical presence is mandatory, not from
-  the header label. If office attendance is entirely optional, use `remote`;
-  use `hybrid` only when office presence is required or regularly expected.
-  For `remote_type`, explicit attendance requirements in the full text override
-  the header label.
+- Determine `remote_type` from the vacancy's attendance requirements. Explicit
+  requirements in the full text take precedence over the header label.
+- When the vacancy lists both hybrid and remote work (e.g. `Hybrid/Remote`),
+  use `remote` unless the text requires or regularly expects office attendance.
+  In that case, use `hybrid`. Optional office visits are compatible with `remote`.
 - For fully remote work, use the country or region established by the listed
   location(s) as `remote_scope`, expanding it when the text establishes broader
   candidate eligibility. Use `unknown` when no usable geography can be
