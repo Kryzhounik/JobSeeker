@@ -146,6 +146,38 @@ class AnalyzerEvalFactsReportTest(unittest.TestCase):
         self.assertEqual(report["matched_fields"], 0)
         self.assertEqual(report["vacancies"][0]["fields"], {})
 
+    def test_location_compares_expected_components(self) -> None:
+        scenarios = (
+            ("Lviv, Lviv, Ukraine", "Lviv, Ukraine", True),
+            ("Limassol, Limassol, Cyprus", "Limassol, Cyprus", True),
+            ("Lviv, Ukraine", " UKRAINE / lviv / Poland ", True),
+            ("New York, United States", "United   States / New York", True),
+            ("Lviv, Ukraine", "Lviv", False),
+            ("Lviv, Ukraine", "Lviv, Poland", False),
+            ("United States", "United Kingdom", False),
+            ("Lviv", "Lvivska", False),
+            ("Lviv, Ukraine", None, False),
+        )
+        for expected, actual, matches in scenarios:
+            with self.subTest(expected=expected, actual=actual):
+                self._write(self.expected, "linkedin", "job-1", {"location": expected})
+                self._write(self.analyzed, "linkedin", "job-1", {"location": actual})
+                report = compare_facts(self.expected, self.analyzed)
+                self.assertTrue(report["complete"])
+                self.assertEqual(report["total_fields"], 1)
+                self.assertEqual(report["matched_fields"], int(matches))
+
+    def test_location_components_do_not_change_remote_scope_comparison(self) -> None:
+        self._write(self.expected, "linkedin", "job-1", {
+            "location": "Lviv, Lviv, Ukraine", "remote_scope": "Poland / Germany",
+        })
+        self._write(self.analyzed, "linkedin", "job-1", {
+            "location": "Ukraine / Lviv", "remote_scope": "Germany / Poland",
+        })
+        report = compare_facts(self.expected, self.analyzed)
+        self.assertEqual(report["matched_fields"], 1)
+        self.assertFalse(report["vacancies"][0]["fields"]["remote_scope"]["match"])
+
     def test_saves_facts_json(self) -> None:
         report = compare_facts(self.expected, self.analyzed)
         result_dir = self.root / "result"

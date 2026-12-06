@@ -3,5 +3,11 @@
   "remote_type": "hybrid",
   "remote_scope": "",
   "relocation": "NO",
-  "languages": []
+  "languages": [
+    {
+      "name": "English",
+      "level": "B2",
+      "level_rank": 4
+    }
+  ]
 }

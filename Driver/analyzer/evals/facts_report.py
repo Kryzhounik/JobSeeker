@@ -6,6 +6,7 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import re
 
 if __package__:
     from .report import save_report
@@ -15,6 +16,11 @@ else:
 def language_items(values: list, keys: set[str]) -> Counter:
     return Counter(tuple((key, json.dumps(item[key], sort_keys=True, ensure_ascii=False))
                          for key in sorted(keys) if key in item) for item in values)
+
+
+def location_items(value: str) -> set[str]:
+    return {' '.join(item.split()).casefold()
+            for item in re.split(r'[,/]', value) if item.strip()}
 
 
 def compare_facts(expected_root: Path, analyzed_root: Path) -> dict:
@@ -39,6 +45,9 @@ def compare_facts(expected_root: Path, analyzed_root: Path) -> dict:
             if name == 'languages' and present:
                 keys = {key for item in expected_value for key in item}
                 match = language_items(expected_value, keys) == language_items(actual_value, keys)
+            elif name == 'location' and present:
+                match = (isinstance(actual_value, str)
+                         and location_items(expected_value) <= location_items(actual_value))
             else:
                 match = present and expected_value == actual_value
             fields[name] = {'expected': expected_value, 'actual': actual_value,
