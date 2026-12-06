@@ -351,9 +351,8 @@ def evaluate_required_languages(
 
         level = row_value(row, "level")
         required_rank = int(row_value(row, "level_rank") or language_rank(level))
-        key = language.lower()
-
-        own_rank = resume.get(key)
+        keys = [option.strip().lower() for option in language.split("/")]
+        own_rank = max((resume[key] for key in keys if key in resume), default=None)
         if own_rank is None:
             return FilterResult(
                 False,

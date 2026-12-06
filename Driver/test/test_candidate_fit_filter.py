@@ -30,6 +30,36 @@ from Driver.test.filter_test_support import FilterTestCase
 
 
 class CandidateFitFilterTest(FilterTestCase):
+    def test_slash_language_alternatives_use_best_known_candidate_level(self) -> None:
+        required = [{"name": "  kAzAkH / rUsSiAn ", "level": "B1", "level_rank": 3}]
+
+        for candidate_languages, expected in (
+            ({"russian": 3}, True), ({"kazakh": 3}, True),
+            ({"russian": 2, "kazakh": 2}, False),
+        ):
+            with self.subTest(candidate_languages=candidate_languages):
+                result = evaluate_required_languages(required, resume_languages=candidate_languages)
+                self.assertEqual(result.passed, expected)
+
+        neither_known = evaluate_required_languages(required, resume_languages={})
+        self.assertFalse(neither_known.passed)
+
+    def test_slash_language_alternative_is_or_but_separate_language_entries_are_and(self) -> None:
+        required = [
+            {"name": "English", "level": "B1", "level_rank": 3},
+            {"name": "Kazakh / Russian", "level": "B1", "level_rank": 3},
+        ]
+
+        passes = evaluate_required_languages(
+            required, resume_languages={"english": 3, "russian": 3, "kazakh": 2},
+        )
+        self.assertTrue(passes.passed)
+
+        missing_english = evaluate_required_languages(
+            required, resume_languages={"russian": 3},
+        )
+        self.assertFalse(missing_english.passed)
+
     def test_english_level_is_compared_with_resume_level(self) -> None:
         result = evaluate_required_languages(
             [

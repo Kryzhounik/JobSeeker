@@ -192,7 +192,10 @@ def run_job_facts(
     # explicit CEFR must fail so parser/prompt errors remain visible; do not
     # silently fill or overwrite the agent's result.
     # Compare base CEFR labels; a trailing + does not change their numeric rank.
-    languages = {row["name"].strip().casefold(): row for row in analysis["languages"]}
+    languages = {
+        name.strip().casefold(): row
+        for row in analysis["languages"] for name in row["name"].split("/")
+    }
     for fact in input_value["script_language_facts"]:
         if not fact["exact"]:
             continue

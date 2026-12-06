@@ -133,6 +133,59 @@ class OrchestratorBridgeTest(ProcessingTestCase):
         self.assertEqual(migrate.call_count, 2)
         self.assertEqual(mark_status.call_count, 2)
 
+    @patch("orchestrator.processing.mark_status")
+    @patch("orchestrator.processing.migrate_database")
+    @patch("orchestrator.processing.load_job_facts_input")
+    @patch("orchestrator.processing.run")
+    def test_exact_cefr_slash_language_comparison_accepts_group_and_rejects_conflict(
+        self, proxy_run, load_input, migrate, mark_status,
+    ) -> None:
+        load_input.return_value = {
+            "readable_text": "Kazakh or Russian: B1",
+            "script_language_facts": [
+                {"name": "Kazakh", "level": "B1", "level_rank": 3,
+                 "raw_value": "Kazakh: B1", "exact": True},
+                {"name": "Russian", "level": "B1", "level_rank": 3,
+                 "raw_value": "Russian: B1", "exact": True},
+            ],
+        }
+        scenarios = (
+            ([{"name": "Kazakh / Russian", "level": "B1", "level_rank": 3,
+               "raw_value": "Kazakh / Russian: B1"}], True),
+            ([{"name": "Kazakh / Russian", "level": "B2", "level_rank": 4,
+               "raw_value": "Kazakh / Russian: B1"}], False),
+            ([{"name": "Kazakh / Russian", "level": "B1", "level_rank": 4,
+               "raw_value": "Kazakh / Russian: B1"}], False),
+        )
+
+        for languages, passes in scenarios:
+            with self.subTest(languages=languages), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                analysis = valid_analysis()
+                analysis["languages"] = languages
+                analysis["remote_type"] = "remote"
+                proxy_run.return_value = Result(
+                    ["codex", "exec"], 0, "facts-thread", json.dumps(analysis), {}, [],
+                )
+                with patch.object(processing, "DATA_ROOT", root):
+                    if passes:
+                        self.assertEqual("facts-thread", python_bridge.run_job_facts(
+                            "run-1", "linkedin", "123", "facts", None, str(root / "jobs.sqlite"),
+                        ))
+                        saved = json.loads(
+                            (root / "analyzed/linkedin/123.json").read_text(encoding="utf-8")
+                        )
+                        self.assertEqual(saved["languages"], languages)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "CEFR conflict for linkedin:123"):
+                            python_bridge.run_job_facts(
+                                "run-1", "linkedin", "123", "facts", None, str(root / "jobs.sqlite"),
+                            )
+                        self.assertFalse((root / "analyzed").exists())
+
+        self.assertEqual(migrate.call_count, 1)
+        self.assertEqual(mark_status.call_count, 1)
+
     @patch("orchestrator.processing.run")
     def test_agent_can_raise_inexact_script_level(self, proxy_run) -> None:
         with tempfile.TemporaryDirectory() as directory:

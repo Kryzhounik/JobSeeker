@@ -51,8 +51,11 @@ Languages:
 - Extract only human languages required for the role. Omit languages
   described as optional or preferred, even when a level is stated.
 - Use English language names.
-- Store each required language separately. If both a required and a
-  preferred level are stated for the same language, use the required level.
+- Store languages required together as separate entries. Store interchangeable
+  languages in one entry with names separated by ` / ` (e.g. `Kazakh / Russian`);
+  the entry's level applies to each alternative, and any one satisfies it.
+  If both a required and a preferred level are stated for the same language,
+  use the required level.
 - Use this JSON shape for each language:
   `{"name": "English", "level": "B2", "level_rank": 4, "raw_value": "..."}`
 - Independently extract language requirements from the vacancy text using the
