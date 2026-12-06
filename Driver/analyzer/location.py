@@ -1,4 +1,4 @@
-"""Shared location-scope matching for analyzer evaluation modules."""
+"""Shared location-scope normalization and matching for the analyzer."""
 
 from __future__ import annotations
 
@@ -68,6 +68,15 @@ REGION_MEMBERS = {
 
 def normalized(value: object) -> str:
     return str(value or "").strip().lower()
+
+
+def normalize_remote_scope(remote_type: str, remote_scope: str | None) -> str | None:
+    """Keep scope empty for office/hybrid and unknown for remote without geography."""
+    if remote_type in ("office", "hybrid"):
+        return ""
+    if remote_type == "remote" and remote_scope in (None, ""):
+        return "unknown"
+    return remote_scope
 
 
 def split_match_values(value: object) -> list[str]:

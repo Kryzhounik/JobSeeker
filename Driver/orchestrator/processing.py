@@ -15,6 +15,7 @@ from analyzer.candidate_fit.add_fit_score import add_fit_score
 from analyzer.candidate_fit.filter import filter_json_file
 from analyzer.job_facts.load_input import load_input as load_job_facts_input
 from analyzer.job_interest.calculate import score_json_files
+from analyzer.location import normalize_remote_scope
 from analyzer.run_logger import start_analysis_run
 from collector.filtering.language_requirements import DEFAULT_LANGUAGE_CONFIG
 from codex_proxy.metrics_proxy import run
@@ -171,6 +172,21 @@ def run_job_facts(
         raise RuntimeError(f"Job facts failed for {source}:{job_id}: {details}")
 
     analysis = json.loads(result.final_message)
+    if isinstance(analysis, dict) and analysis.get("remote_type") in (None, "", "unknown"):
+        # If the agent finds no work arrangement in the description, use the
+        # collector's saved vacancy label before filtering and scoring.
+        with closing(sqlite3.connect(database)) as connection:
+            collected = connection.execute(
+                "SELECT text.collected_workplace FROM source_jobs job "
+                "JOIN source_job_texts text ON text.source_job_ref = job.id "
+                "WHERE job.source = ? AND job.source_job_id = ?",
+                (source, job_id),
+            ).fetchone()
+        analysis["remote_type"] = (
+            collected[0] if collected and collected[0] in ("remote", "hybrid", "office") else "unknown"
+        )
+    if isinstance(analysis, dict) and "remote_scope" in analysis:
+        analysis["remote_scope"] = normalize_remote_scope(analysis["remote_type"], analysis["remote_scope"])
     validate_json(analysis, schema)
     # Keep agent extraction independent of script facts. Missing or conflicting
     # explicit CEFR must fail so parser/prompt errors remain visible; do not
