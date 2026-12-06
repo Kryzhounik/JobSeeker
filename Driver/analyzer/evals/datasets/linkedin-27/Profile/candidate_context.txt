@@ -1,0 +1,19 @@
+Additional Candidate Context — Ilya Dakuchaeu
+
+Professional interests
+
+- Particularly interested in complex engineering challenges: system design, performance analysis, refactoring, maintainability, integrations, and improving existing systems rather than only implementing routine CRUD features.
+
+AI-assisted software engineering
+
+- Actively uses AI coding assistants and coding agents, including OpenAI Codex, for day-to-day software development and technical exploration.
+- Applies AI-assisted workflows to implementation, code investigation, refactoring, testing, design discussions, and reviewing proposed changes. Keeps responsibility for design decisions, correctness, and validating outputs.
+- Experiments with agent instructions, reusable prompts, implementation/review role separation, context management, and checks of agent-generated results.
+- Some multi-agent orchestration ideas and specialized-agent workflows are experiments or designs in progress.
+- This experience concerns the practical use of AI tools in software development.
+
+Personal project — JobSeeker
+
+- Developing a personal Java 21 / JavaFX application to streamline job discovery and vacancy evaluation.
+- Combines Java application code, browser automation with Playwright, and LLM-based text processing and analysis.
+- Uses structured prompts, staged model-based analysis, separation of responsibilities, context management, and attention to model-processing costs.

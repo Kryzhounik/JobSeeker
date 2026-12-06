@@ -113,11 +113,12 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
             "[job_facts]\nworkers=1\n", encoding="utf-8"
         )
 
-        profile = self.project / "Data" / "Profile"
+        profile = self.profile
         (profile / "Driver" / "analyzer").mkdir(parents=True)
         (profile / "resume.ini").write_text(
             "fixture_candidate=Candidate from isolated fixture\n", encoding="utf-8"
         )
+        (profile / "candidate_context.txt").write_text("Confirmed fixture experience", encoding="utf-8")
         (profile / "Driver" / "analyzer" / "filter.ini").write_text(
             "[filters]\n"
             "languages=on\n"
@@ -143,7 +144,7 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         )
 
     def test_prepare_seeds_fresh_database_and_resolves_only_fixture_paths(self) -> None:
-        original_filter = self.project / "Data" / "Profile" / "Driver" / "analyzer" / "filter.ini"
+        original_filter = self.profile / "Driver" / "analyzer" / "filter.ini"
         original_text = original_filter.read_text(encoding="utf-8")
         actual_run = run.subprocess.run
         with patch.object(run.subprocess, "run", wraps=actual_run) as subprocess_run:
@@ -169,6 +170,10 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
 
         copied_profile = self.workspace / "Data" / "Profile" / "resume.ini"
         self.assertIn("Candidate from isolated fixture", copied_profile.read_text())
+        self.assertEqual(
+            (self.workspace / "Data" / "Profile" / "candidate_context.txt").read_text(),
+            "Confirmed fixture experience",
+        )
         workspace_filter = self.workspace / "Data" / "Profile" / "Driver" / "analyzer" / "filter.ini"
         original_config = configparser.ConfigParser()
         original_config.read_string(original_text)
@@ -222,7 +227,7 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         self.assertEqual(status, "RELEVANT")
 
     def test_rejects_dataset_without_required_relevant_vacancy(self) -> None:
-        invalid_dataset = self.root / "invalid.sql"
+        invalid_dataset = self.dataset.parent / "invalid.sql"
         invalid_dataset.write_text(
             "INSERT INTO collection_runs (run_id) VALUES ('empty-run');",
             encoding="utf-8",
@@ -230,6 +235,54 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "readable RELEVANT vacancies"):
             run.prepare(invalid_dataset, self.workspace, self.project)
+
+    def test_dataset_profile_is_used_even_when_production_profile_differs(self) -> None:
+        production = self.project / "Data" / "Profile"
+        production.mkdir(parents=True)
+        (production / "resume.ini").write_text("production candidate", encoding="utf-8")
+        (self.profile / "resume.pdf").write_bytes(b"unused profile file")
+
+        run.prepare(self.dataset, self.workspace, self.project)
+
+        copied = self.workspace / "Data" / "Profile"
+        self.assertIn("Candidate from isolated fixture", (copied / "resume.ini").read_text())
+        self.assertFalse((copied / "resume.pdf").exists())
+        self.assertEqual((production / "resume.ini").read_text(), "production candidate")
+
+    def test_missing_dataset_profile_fails_without_production_fallback_or_workspace_reset(self) -> None:
+        (self.profile / "resume.ini").unlink()
+        production = self.project / "Data" / "Profile"
+        production.mkdir(parents=True)
+        (production / "resume.ini").write_text("production candidate", encoding="utf-8")
+        self.workspace.mkdir(parents=True)
+        sentinel = self.workspace / "keep.txt"
+        sentinel.write_text("previous workspace", encoding="utf-8")
+
+        with self.assertRaisesRegex(ValueError, "Missing dataset profile input"):
+            run.prepare(self.dataset, self.workspace, self.project)
+
+        self.assertEqual(sentinel.read_text(), "previous workspace")
+
+    def test_snapshot_preserves_nested_prompt_includes_and_schema_bytes(self) -> None:
+        prompt = self.project / "Driver/analyzer/job_facts/extract.md"
+        nested = self.project / "Driver/common/prompts/eval-nested.txt"
+        nested.write_text("{{ shared policy => Driver/contracts/technology_levels.md }}", encoding="utf-8")
+        prompt.write_text("{{ nested => Driver/common/prompts/eval-nested.txt }}", encoding="utf-8")
+        inputs = self.results / "fixture-run" / "inputs"
+
+        run.snapshot_model_inputs(self.project, inputs)
+
+        self.assertEqual((inputs / "prompts/Driver/analyzer/job_facts/extract.md").read_bytes(),
+                         prompt.read_bytes())
+        self.assertEqual((inputs / "prompts/Driver/common/prompts/eval-nested.txt").read_bytes(),
+                         nested.read_bytes())
+        self.assertEqual((inputs / "prompts/Driver/contracts/technology_levels.md").read_bytes(),
+                         (self.project / "Driver/contracts/technology_levels.md").read_bytes())
+        self.assertEqual((inputs / "schemas/job_analysis.schema.json").read_bytes(),
+                         (self.project / "Driver/contracts/job_analysis.schema.json").read_bytes())
+        nested.write_text("subsequent change", encoding="utf-8")
+        self.assertNotEqual((inputs / "prompts/Driver/common/prompts/eval-nested.txt").read_bytes(),
+                            nested.read_bytes())
 
     def test_main_retains_failed_run_artifacts_and_separates_next_result(self) -> None:
         scores = self.scores
@@ -293,9 +346,17 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         self.assertTrue((failed_result / "metadata.json").is_file())
         self.assertTrue((failed_result / "outputs" / "jobs.sqlite").is_file())
         self.assertTrue((failed_result / "inputs" / "Profile" / "resume.ini").is_file())
+        saved_prompt = failed_result / "inputs/prompts/Driver/analyzer/job_facts/extract.md"
+        original_prompt = saved_prompt.read_bytes()
+        self.assertEqual(original_prompt, (self.project / "Driver/analyzer/job_facts/extract.md").read_bytes())
+        self.assertTrue((failed_result / "inputs/prompts/Driver/contracts/technology_levels.md").is_file())
+        self.assertTrue((failed_result / "inputs/prompts/Driver/common/prompts/untrusted_content.md").is_file())
+        self.assertTrue((failed_result / "inputs/schemas/job_analysis.schema.json").is_file())
         self.assertTrue((failed_result / "outputs" / "logs" / "job-facts.stdout.log").is_file())
         self.assertTrue((failed_result / "outputs" / "logs" / "finish-analysis.stderr.log").is_file())
 
+        next_prompt = original_prompt + b"\nChanged instruction for the next evaluation.\n"
+        (self.project / "Driver/analyzer/job_facts/extract.md").write_bytes(next_prompt)
         with patch.object(run.subprocess, "run", side_effect=fake_subprocess), patch.object(
             sys, "argv", ["run.py", str(self.dataset), "--java", "fake-java"]
         ):
@@ -330,6 +391,9 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
             {key: "off" for key in ("languages", "programming_languages", "remote", "relocation")},
         )
         self.assertTrue((failed_result / "outputs" / "jobs.sqlite").is_file())
+        self.assertEqual(saved_prompt.read_bytes(), original_prompt)
+        self.assertEqual((successful_result / "inputs/prompts/Driver/analyzer/job_facts/extract.md").read_bytes(),
+                         next_prompt)
         self.assertEqual(
             [Path(args[2]).name for args in java_commands],
             ["workflow-orchestrator.jar"] * 4,
@@ -351,6 +415,8 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         metadata = json.loads((failed_result / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["model"], "fixture-model")
         self.assertEqual(metadata["job_ids"], ["test-job-1"])
+        self.assertEqual(metadata["inputs_sha256"]["prompts/Driver/analyzer/job_facts/extract.md"],
+                         run.digest(saved_prompt))
 
 
 if __name__ == "__main__":

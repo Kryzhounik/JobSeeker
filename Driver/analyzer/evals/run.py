@@ -11,6 +11,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -26,6 +27,18 @@ else:
 
 ROOT = Path(__file__).resolve().parents[3]
 EVAL_ROOT = ROOT / "tmp" / "analyzer-evals"
+REQUIRED_PROFILE_FILES = (
+    "resume.ini", "Driver/analyzer/filter.ini", "Driver/analyzer/interest.ini",
+)
+OPTIONAL_PROFILE_FILES = ("candidate_context.txt",)
+PROMPT_FILES = (
+    "Driver/analyzer/job_facts/extract.md",
+    "Driver/analyzer/candidate_fit/evaluate.md",
+    "Driver/codex_proxy/metrics_proxy.py",
+    "Tools/codex_proxy/transport_instructions.md",
+    "Tools/codex_proxy/codex_cli.py",
+    "Tools/codex_proxy/output_schema.py",
+)
 
 
 def copy_tree(source: Path, target: Path) -> None:
@@ -57,6 +70,10 @@ def prepare(dataset_sql: Path, workspace: Path, project_root: Path) -> dict:
     project_root = project_root.resolve()
     workspace = workspace.resolve()
     dataset_sql = dataset_sql.resolve(strict=True)
+    profile = dataset_sql.parent / "Profile"
+    for name in REQUIRED_PROFILE_FILES:
+        if not (profile / name).is_file():
+            raise ValueError(f"Missing dataset profile input: {profile / name}")
     if (workspace == project_root or workspace in project_root.parents
             or (project_root in workspace.parents and not workspace.is_relative_to(project_root / "tmp"))
             or dataset_sql.is_relative_to(workspace)):
@@ -77,10 +94,12 @@ def prepare(dataset_sql: Path, workspace: Path, project_root: Path) -> dict:
     (workspace / "Tools").mkdir()
     copy_tree(project_root / "Tools" / "codex_proxy", workspace / "Tools" / "codex_proxy")
     shutil.copy2(project_root / "Tools" / "application_logging.py", workspace / "Tools")
-    shutil.copytree(project_root / "Data" / "Profile", workspace / "Data" / "Profile")
-    for required in ("resume.ini", "Driver/analyzer/filter.ini", "Driver/analyzer/interest.ini"):
-        if not (workspace / "Data" / "Profile" / required).is_file():
-            raise ValueError(f"Missing profile input: {required}")
+    for name in (*REQUIRED_PROFILE_FILES, *OPTIONAL_PROFILE_FILES):
+        source = profile / name
+        if source.is_file():
+            target = workspace / "Data" / "Profile" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
     filter_path = workspace / "Data" / "Profile" / "Driver" / "analyzer" / "filter.ini"
     filter_config = configparser.ConfigParser()
     filter_config.read(filter_path, encoding="utf-8")
@@ -144,11 +163,38 @@ print(json.dumps({'project': str(PROJECT_ROOT), 'processing': processing.__file_
         ids = [row[2] for row in rows]
         if len(runs) != 1 or len(sources) != 1 or any(not i or ',' in i for i in ids):
             raise ValueError("Dataset must use one run, one source, and comma-free job IDs")
-    return {"run_id": rows[0][0], "source": rows[0][1], "job_ids": ids, "database": str(database)}
+    return {"run_id": rows[0][0], "source": rows[0][1], "job_ids": ids,
+            "database": str(database), "profile": str(profile)}
 
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def snapshot_model_inputs(workspace: Path, inputs: Path) -> None:
+    """Keep prompt sources and schemas from the same isolated tree Java uses."""
+    workspace = workspace.resolve()
+    pending = [(workspace / name, name.endswith(".md")) for name in PROMPT_FILES]
+    saved: set[Path] = set()
+    while pending:
+        source, follow_includes = pending.pop()
+        source = source.resolve()
+        if source in saved:
+            continue
+        target = inputs / "prompts" / source.relative_to(workspace)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        saved.add(source)
+        if follow_includes:
+            includes = re.findall(r"\{\{\s*[^{}\r\n]+?\s*=>\s*([^{}\r\n]+?)\s*\}\}",
+                                  source.read_text(encoding="utf-8"))
+            pending.extend((workspace / reference.strip(), True) for reference in includes)
+
+    contracts = workspace / "Driver" / "contracts"
+    for schema in contracts.rglob("*.json"):
+        target = inputs / "schemas" / schema.relative_to(contracts)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(schema, target)
 
 
 def create_result_directory(results_dir: Path, run_name: str) -> Path:
@@ -209,6 +255,7 @@ def main() -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(workspace / "Driver" / name, target)
     shutil.copy2(workspace / "Tools" / "runtime.properties", inputs / "settings" / "runtime.properties")
+    snapshot_model_inputs(workspace, inputs)
     settings = configparser.ConfigParser()
     settings.read(workspace / "Driver" / "codex_proxy" / "config.ini", encoding="utf-8")
     execution = configparser.ConfigParser()
@@ -219,6 +266,8 @@ def main() -> None:
                 "git_status": status.stdout, "model": settings.get("proxy", "model"),
                 "reasoning_effort": settings.get("proxy", "reasoning_effort"),
                 "execution": dict(execution["job_facts"]),
+                "inputs_sha256": {p.relative_to(inputs).as_posix(): digest(p)
+                                  for p in inputs.rglob("*") if p.is_file()},
                 "files_sha256": {
                     **{str(p.relative_to(workspace)): digest(p)
                        for p in (workspace / "Driver").rglob("*") if p.is_file()},
