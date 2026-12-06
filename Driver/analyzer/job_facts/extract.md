@@ -208,7 +208,7 @@ Relocation rules:
   relocation is not offered or not mentioned.
 - If relocation is offered, write the destination countries/places, for example
   Poland, Germany, Netherlands, Warsaw.
-- If relocation is explicitly offered but its destinations are not stated or
+- If relocation is offered or described as possible but its destinations are not stated or
   are described only as a broad unspecified set, use unknown. Never guess that
   the set excludes suitable destinations, and never write YES.
 - Treat visa sponsorship, relocation package, relocation support, and paid move
