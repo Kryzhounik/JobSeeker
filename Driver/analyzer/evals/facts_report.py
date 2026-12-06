@@ -32,6 +32,8 @@ def compare_facts(expected_root: Path, analyzed_root: Path) -> dict:
             raise ValueError(f'Analyzed facts must be an object: {actual_path}')
         fields = {}
         for name, expected_value in expected.items():
+            if expected_value == '*':
+                continue
             present = actual is not None and name in actual
             actual_value = actual[name] if present else None
             if name == 'languages' and present:

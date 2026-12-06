@@ -136,6 +136,8 @@ python Driver/analyzer/evals/facts_report.py --expected path/to/expected-facts -
 
 Only fields in each expected JSON are compared. Language entries are compared
 without regard to order and without extra fields such as `raw_value`; other
-values are compared exactly. A missing analyzed file or field is reported as
-incomplete. Pass `--score-report` to create a combined CSV; without it only
+values are compared exactly. An expected value of `"*"` excludes that field
+from comparison, completeness checks and matching/compared field counts.
+A missing analyzed file or a non-ignored field is reported as incomplete.
+Pass `--score-report` to create a combined CSV; without it only
 the facts JSON is written. No model calls are made during comparison.
