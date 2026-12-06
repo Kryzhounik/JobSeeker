@@ -48,14 +48,16 @@ Job fields:
 - notes: anything uncertain or worth checking.
 
 Languages:
-- Extract human languages only.
+- Extract only human languages required for the role. Omit languages
+  described as optional or preferred, even when a level is stated.
 - Use English language names.
-- Store each language separately with its level when stated.
+- Store each required language separately. If both a required and a
+  preferred level are stated for the same language, use the required level.
 - Use this JSON shape for each language:
   `{"name": "English", "level": "B2", "level_rank": 4, "raw_value": "..."}`
 - Independently extract language requirements from the vacancy text using the
   supplied `language_levels.ini` policy, including its range-selection rules.
-- Preserve explicit CEFR requirements without reinterpretation, even when the
+- Preserve explicitly required CEFR levels without reinterpretation, even when the
   deterministic extractor did not recognize them.
 - Normalize semantic equivalents to the CEFR label; keep the vacancy's original
   wording only in `raw_value`.
