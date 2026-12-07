@@ -168,13 +168,16 @@ public final class ManagedBrowser implements AutoCloseable {
     private static void logBrowserOutput(Process process) {
         try (var output = process.inputReader(StandardCharsets.UTF_8)) {
             String line;
-            while ((line = output.readLine()) != null) log.info("Chrome[{}]: {}", process.pid(), line);
-            log.info("Chrome[{}] exited with code {}", process.pid(), process.waitFor());
+            while ((line = output.readLine()) != null) {
+                log.atInfo().addArgument(process::pid).addArgument(line).log("Chrome[{}]: {}");
+            }
+            int exitCode = process.waitFor();
+            log.atInfo().addArgument(process::pid).addArgument(exitCode).log("Chrome[{}] exited with code {}");
         } catch (IOException error) {
-            log.warn("Cannot read Chrome[{}] output", process.pid(), error);
+            log.atWarn().setCause(error).addArgument(process::pid).log("Cannot read Chrome[{}] output");
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-            log.warn("Interrupted while waiting for Chrome[{}] exit", process.pid(), error);
+            log.atWarn().setCause(error).addArgument(process::pid).log("Interrupted while waiting for Chrome[{}] exit");
         }
     }
 

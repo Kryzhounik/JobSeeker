@@ -1,0 +1,28 @@
+# Analyzer architecture
+
+## Current meaning of `unknown`
+
+The meaning of `unknown` currently depends on the field:
+
+- `remote_type: unknown` in extractor output means the work arrangement is not
+  mentioned in the vacancy description. A known header label stored as
+  `source_job_texts.collected_workplace` is then substituted before filtering
+  and scoring.
+- `remote_scope: unknown` means remote work is established but its allowed
+  geography is unclear. For office and hybrid vacancies, an empty scope means
+  the field is not applicable.
+- `relocation: NO` means no relocation opportunity is stated in the vacancy.
+- `relocation: unknown` means there are indications of a relocation opportunity,
+  but its availability or destination is unclear. A concrete value identifies
+  the relocation destination countries or places.
+
+## Human-language requirements
+
+The `languages` list represents mandatory human-language requirements used by
+the deterministic Candidate Fit filter. Extraction must ignore optional language
+requirements, even when their proficiency level is stated.
+
+This is a temporary limitation: the data and scoring model for representing
+optional language requirements and accounting for them in Candidate Fit is not
+ready. Until that model is introduced, optional languages must not cause a hard
+rejection or affect Candidate Fit.

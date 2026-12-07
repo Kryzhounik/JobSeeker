@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
 from common.paths import DATA_ROOT
 from common.paths import PROFILE_ROOT
 from analyzer.job_interest.calculate import load_config, score_job_json
-from analyzer.location import REGION_MEMBERS
+from analyzer.location import REGION_MEMBERS, normalize_remote_scope
 from db.job_mapper import load_job_json, save_job_json
 from db.job_registry import mark_status, validate_identity
 from db.migrate import migrate_database
@@ -164,10 +164,12 @@ def save_one_record(
             record = load_job_json(connection, job_id=publication[1])
             if publication[3] != "unknown":
                 record["remote_type"] = publication[3]
-            if record["remote_type"] != "remote":
-                record["remote_scope"] = ""
-            elif record["remote_scope"].casefold() not in {"worldwide", *REGION_MEMBERS}:
+            if (
+                record["remote_type"] == "remote"
+                and record["remote_scope"].casefold() not in {"worldwide", *REGION_MEMBERS}
+            ):
                 record["remote_scope"] = publication[2] or "unknown"
+            record["remote_scope"] = normalize_remote_scope(record["remote_type"], record["remote_scope"])
             score_job_json(record, load_config(interest_config_path))
         else:
             validate_scored_record(record)

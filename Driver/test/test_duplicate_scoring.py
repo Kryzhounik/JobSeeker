@@ -18,6 +18,60 @@ from orchestrator import processing
 
 
 class DuplicateScoringTest(unittest.TestCase):
+    def test_duplicate_remote_scope_is_normalized_for_interest_and_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database = root / "jobs.sqlite"
+            profile = root / "Profile"
+            config = profile / "Driver" / "analyzer" / "interest.ini"
+            config.parent.mkdir(parents=True)
+            config.write_text(
+                "[locations]\nPoland = 1000\nGermany = 500\n"
+                "[relocation]\nbase = 0\n"
+                "[tech]\ndefault = 0\nmax = 99\n"
+                "[tech.keywords]\nJava = 20\n",
+                encoding="utf-8",
+            )
+            migrate_database(database)
+            with closing(sqlite3.connect(database)) as connection:
+                connection.execute("PRAGMA foreign_keys = ON")
+                connection.execute("INSERT INTO collection_runs(run_id, config_json) VALUES ('run', '{}')")
+                self._insert_publication(connection, 1, "original", "Poland", "remote", "original salary")
+                self._insert_publication(connection, 2, "country", "Germany", "hybrid", "country salary")
+                self._insert_publication(connection, 3, "empty", "", "remote", "empty salary")
+                self._insert_publication(connection, 4, "unknown", "Germany", "unknown", "unknown salary")
+                save_job_json(connection, self._original_analysis(), source="linkedin", source_job_id="original")
+                for ident in (2, 3, 4):
+                    save_decision(connection, "run", ident, 1)
+                connection.commit()
+
+            captured = []
+
+            def capture_and_score(job_json, *args, **kwargs):
+                captured.append((job_json["remote_type"], job_json["remote_scope"]))
+                return calculate.score_job_json(job_json, *args, **kwargs)
+
+            with patch.object(processing, "PROFILE_ROOT", profile), patch.object(
+                calculate, "PROFILE_ROOT", profile
+            ), patch.object(processing, "DATA_ROOT", root / "Data"), patch(
+                "db.save.score_job_json", side_effect=capture_and_score
+            ):
+                processing.save_scored(
+                    [{"source": "linkedin", "job_id": job_id}
+                     for job_id in ("country", "empty", "unknown")],
+                    database, inherit_fit=True,
+                )
+
+            with closing(sqlite3.connect(database)) as connection:
+                stored = connection.execute(
+                    "SELECT j.remote_type, j.remote_scope "
+                    "FROM jobs j JOIN source_jobs source ON source.id=j.source_job_ref "
+                    "WHERE source.source_job_id IN ('country','empty','unknown') ORDER BY source.id"
+                ).fetchall()
+            expected = [("hybrid", ""), ("remote", "unknown"), ("remote", "Germany")]
+            self.assertEqual(expected, captured)
+            self.assertEqual(expected, stored)
+
     def test_duplicate_inherits_fit_and_scores_its_own_publication(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -74,10 +128,10 @@ class DuplicateScoringTest(unittest.TestCase):
                     ).fetchone()
                     for job_id in ("original", "remote", "office")
                 }
-                self.assertEqual(("Germany", "remote", "unknown", "remote salary", 80, 520,
+                self.assertEqual(("Germany", "remote", "Germany", "remote salary", 80, 520,
                                   "undefined", "", "", "",
                                   "remote title", "https://jobs.test/remote", "remote company"), rows["remote"])
-                self.assertEqual(("Munich", "office", "unknown", "office salary", 80, 20,
+                self.assertEqual(("Munich", "office", "", "office salary", 80, 20,
                                   "undefined", "", "", "",
                                   "office title", "https://jobs.test/office", "office company"), rows["office"])
                 self.assertEqual(("Poland", "remote", "Poland", "original salary", 80, 1020),

@@ -48,14 +48,19 @@ Job fields:
 - notes: anything uncertain or worth checking.
 
 Languages:
-- Extract human languages only.
+- Extract only human languages required for the role. Omit languages
+  described as optional or preferred, even when a level is stated.
 - Use English language names.
-- Store each language separately with its level when stated.
+- Store languages required together as separate entries. Store interchangeable
+  languages in one entry with names separated by ` / ` (e.g. `Kazakh / Russian`);
+  the entry's level applies to each alternative, and any one satisfies it.
+  If both a required and a preferred level are stated for the same language,
+  use the required level.
 - Use this JSON shape for each language:
   `{"name": "English", "level": "B2", "level_rank": 4, "raw_value": "..."}`
 - Independently extract language requirements from the vacancy text using the
   supplied `language_levels.ini` policy, including its range-selection rules.
-- Preserve explicit CEFR requirements without reinterpretation, even when the
+- Preserve explicitly required CEFR levels without reinterpretation, even when the
   deterministic extractor did not recognize them.
 - Normalize semantic equivalents to the CEFR label; keep the vacancy's original
   wording only in `raw_value`.
@@ -166,11 +171,11 @@ Location and remote-work rules:
   never narrow or replace the listed set.
 - Use a geographic reference only when it answers: "Where may the candidate
   perform this role?"
-- Determine `remote_type` from whether physical presence is mandatory, not from
-  the header label. If office attendance is entirely optional, use `remote`;
-  use `hybrid` only when office presence is required or regularly expected.
-  For `remote_type`, explicit attendance requirements in the full text override
-  the header label.
+- Determine `remote_type` from the vacancy's attendance requirements. Explicit
+  requirements in the full text take precedence over the header label.
+- When the vacancy lists both hybrid and remote work (e.g. `Hybrid/Remote`),
+  use `remote` unless the text requires or regularly expects office attendance.
+  In that case, use `hybrid`. Optional office visits are compatible with `remote`.
 - For fully remote work, use the country or region established by the listed
   location(s) as `remote_scope`, expanding it when the text establishes broader
   candidate eligibility. Use `unknown` when no usable geography can be
@@ -206,7 +211,7 @@ Relocation rules:
   relocation is not offered or not mentioned.
 - If relocation is offered, write the destination countries/places, for example
   Poland, Germany, Netherlands, Warsaw.
-- If relocation is explicitly offered but its destinations are not stated or
+- If relocation is offered or described as possible but its destinations are not stated or
   are described only as a broad unspecified set, use unknown. Never guess that
   the set excludes suitable destinations, and never write YES.
 - Treat visa sponsorship, relocation package, relocation support, and paid move

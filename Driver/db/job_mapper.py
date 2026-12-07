@@ -437,7 +437,12 @@ def save_job_json(
         )
     source_job_ref = int(collected[0])
     if inherit_fit:
-        values = {"location": collected[1], "remote_type": collected[2], "salary": collected[3]}
+        values = {
+            "location": collected[1],
+            "remote_type": required_text(record, "remote_type"),
+            "remote_scope": clean(record["remote_scope"]),
+            "salary": collected[3],
+        }
     else:
         salary = clean(record["salary"])
         if salary.lower() == "unknown":

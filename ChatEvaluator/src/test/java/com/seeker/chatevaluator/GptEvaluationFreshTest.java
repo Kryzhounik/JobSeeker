@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 final class GptEvaluationFreshTest {
     private static final int JOB_ID = 42;
 
-    private static class Store implements GptEvaluation.Store {
+    private static final class Store implements GptEvaluation.Store {
         GptEvaluation.Result saved = new GptEvaluation.Result(JOB_ID, "Previous", "before");
         Exception saveFailure;
         final List<String> events = new ArrayList<>();

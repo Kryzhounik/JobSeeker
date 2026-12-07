@@ -82,6 +82,102 @@ class AnalyzerEvalFactsReportTest(unittest.TestCase):
         self.assertEqual(report["total_fields"], 2)
         self.assertTrue(all(not field["match"] for field in report["vacancies"][0]["fields"].values()))
 
+    def test_wildcard_ignores_different_none_and_missing_actual_values(self) -> None:
+        self._write(self.expected, "linkedin", "job-1", {
+            "location": "*",
+            "remote_type": "remote",
+        })
+        self._write(self.analyzed, "linkedin", "job-1", {
+            "location": None,
+            "remote_type": "office",
+        })
+
+        report = compare_facts(self.expected, self.analyzed)
+
+        vacancy, = report["vacancies"]
+        self.assertEqual(set(vacancy["fields"]), {"remote_type"})
+        self.assertEqual(report["total_fields"], 1)
+        self.assertEqual(report["matched_fields"], 0)
+        self.assertFalse(vacancy["fields"]["remote_type"]["match"])
+        self.assertTrue(vacancy["complete"])
+
+        self._write(self.analyzed, "linkedin", "job-1", {"remote_type": "remote"})
+        report = compare_facts(self.expected, self.analyzed)
+        vacancy, = report["vacancies"]
+        self.assertEqual(set(vacancy["fields"]), {"remote_type"})
+        self.assertEqual(report["total_fields"], 1)
+        self.assertTrue(report["complete"])
+
+    def test_wildcard_languages_skips_language_comparison(self) -> None:
+        self._write(self.expected, "linkedin", "job-1", {"languages": "*"})
+        self._write(self.analyzed, "linkedin", "job-1", {
+            "languages": [{"name": "English", "level": "C1", "level_rank": 5}],
+        })
+
+        report = compare_facts(self.expected, self.analyzed)
+
+        self.assertEqual(report["total_fields"], 0)
+        self.assertEqual(report["matched_fields"], 0)
+        self.assertEqual(report["vacancies"][0]["fields"], {})
+        self.assertTrue(report["complete"])
+
+    def test_question_mark_remains_a_literal_expected_value(self) -> None:
+        self._write(self.expected, "linkedin", "job-1", {"location": "?"})
+        self._write(self.analyzed, "linkedin", "job-1", {"location": "Ukraine"})
+
+        report = compare_facts(self.expected, self.analyzed)
+
+        self.assertEqual(report["total_fields"], 1)
+        self.assertEqual(report["matched_fields"], 0)
+        self.assertFalse(report["vacancies"][0]["fields"]["location"]["match"])
+
+    def test_missing_actual_file_is_incomplete_when_every_expected_field_is_wildcard(self) -> None:
+        self._write(self.expected, "linkedin", "job-1", {
+            "location": "*",
+            "languages": "*",
+        })
+        (self.analyzed / "linkedin" / "job-1.json").unlink()
+
+        report = compare_facts(self.expected, self.analyzed)
+
+        self.assertFalse(report["complete"])
+        self.assertFalse(report["vacancies"][0]["complete"])
+        self.assertEqual(report["total_fields"], 0)
+        self.assertEqual(report["matched_fields"], 0)
+        self.assertEqual(report["vacancies"][0]["fields"], {})
+
+    def test_location_compares_expected_components(self) -> None:
+        scenarios = (
+            ("Lviv, Lviv, Ukraine", "Lviv, Ukraine", True),
+            ("Limassol, Limassol, Cyprus", "Limassol, Cyprus", True),
+            ("Lviv, Ukraine", " UKRAINE / lviv / Poland ", True),
+            ("New York, United States", "United   States / New York", True),
+            ("Lviv, Ukraine", "Lviv", False),
+            ("Lviv, Ukraine", "Lviv, Poland", False),
+            ("United States", "United Kingdom", False),
+            ("Lviv", "Lvivska", False),
+            ("Lviv, Ukraine", None, False),
+        )
+        for expected, actual, matches in scenarios:
+            with self.subTest(expected=expected, actual=actual):
+                self._write(self.expected, "linkedin", "job-1", {"location": expected})
+                self._write(self.analyzed, "linkedin", "job-1", {"location": actual})
+                report = compare_facts(self.expected, self.analyzed)
+                self.assertTrue(report["complete"])
+                self.assertEqual(report["total_fields"], 1)
+                self.assertEqual(report["matched_fields"], int(matches))
+
+    def test_location_components_do_not_change_remote_scope_comparison(self) -> None:
+        self._write(self.expected, "linkedin", "job-1", {
+            "location": "Lviv, Lviv, Ukraine", "remote_scope": "Poland / Germany",
+        })
+        self._write(self.analyzed, "linkedin", "job-1", {
+            "location": "Ukraine / Lviv", "remote_scope": "Germany / Poland",
+        })
+        report = compare_facts(self.expected, self.analyzed)
+        self.assertEqual(report["matched_fields"], 1)
+        self.assertFalse(report["vacancies"][0]["fields"]["remote_scope"]["match"])
+
     def test_saves_facts_json(self) -> None:
         report = compare_facts(self.expected, self.analyzed)
         result_dir = self.root / "result"
@@ -128,6 +224,42 @@ class AnalyzerEvalFactsReportTest(unittest.TestCase):
         self.assertNotIn("raw_value", language_row[6])
         self.assertTrue((result_dir / "report.json").is_file())
         self.assertFalse((result_dir / "facts-report.csv").exists())
+
+    def test_combined_report_csv_excludes_wildcard_location_from_rows_and_statistics(self) -> None:
+        self._write(self.expected, "linkedin", "job-1", {
+            "location": "*",
+            "remote_type": "remote",
+        })
+        self._write(self.analyzed, "linkedin", "job-1", {
+            "location": "Moldova",
+            "remote_type": "office",
+            "company": "Fixture Company",
+            "title": "Fixture Engineer",
+        })
+        facts = compare_facts(self.expected, self.analyzed)
+        scores = {
+            "complete": True,
+            "metrics": {"asymmetric_mse": 0, "mse": 0, "bias": 0},
+            "vacancies": [{
+                "source": "linkedin", "job_id": "job-1", "company": "Fixture Company",
+                "title": "Fixture Engineer", "expected": 75, "actual": 70,
+                "error": -5, "asymmetric_loss": 75, "status": "SAVED",
+            }],
+        }
+        result_dir = self.root / "wildcard-combined-result"
+        result_dir.mkdir()
+
+        save_report(result_dir, scores, facts)
+
+        with (result_dir / "report.csv").open(encoding="utf-8-sig", newline="") as file:
+            rows = list(csv.reader(file))
+        self.assertIn(["Fields compared", "1"], rows)
+        self.assertIn(["Fields matching", "0"], rows)
+        self.assertIn(["Fields differing", "1"], rows)
+        mismatch_header = ["source", "job_id", "company", "title", "field", "expected", "actual", "present", "match"]
+        mismatch_start = rows.index(mismatch_header)
+        mismatch_rows = rows[mismatch_start + 1:]
+        self.assertEqual([row[4] for row in mismatch_rows], ["remote_type"])
 
 
 if __name__ == "__main__":

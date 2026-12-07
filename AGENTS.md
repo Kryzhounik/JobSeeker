@@ -27,9 +27,15 @@ continue to another item on your own.
 For project development and code review, read the Markdown documentation files
 directly under `Driver/`. Driver is the top-level application integration
 module, and its documentation may contain decisions affecting any module.
-Follow the decisions applicable to your task. This requirement does not apply
-to runtime agents invoked by the application for vacancy analysis, scoring,
-form filling, or other application operations.
+Follow the decisions applicable to your task.
+
+Before modifying a component, read its applicable README.md,
+ARCHITECTURE.md and REQUIREMENTS.md, where present, to establish its
+responsibilities and contracts. For cross-module changes, do this for
+each affected component.
+
+These requirements do not apply to runtime agents invoked by the application
+for vacancy analysis, scoring, form filling, or other application operations.
 
 ## Incremental Architecture Compliance
 
@@ -492,6 +498,10 @@ scope.
 
 Examples include changes to public API design, module responsibilities,
 dependency direction, or component lifecycle.
+
+Adding a new responsibility to a component is a significant architectural
+change, regardless of implementation size or whether the behavior is optional.
+Behavior specific to a consumer belongs to that consumer.
 
 Do not require additional discussion or approval for routine integration
 changes, small fixes, or straightforward adaptations of existing contracts.

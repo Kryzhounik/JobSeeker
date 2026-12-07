@@ -106,7 +106,7 @@ final class MailerLoggingTest {
         return new Capture(loggerClass);
     }
 
-    private static class Capture implements AutoCloseable {
+    private static final class Capture implements AutoCloseable {
         private final Logger logger;
         private final Level previousLevel;
         private final boolean previousAdditivity;
