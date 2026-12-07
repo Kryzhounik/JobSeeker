@@ -1,5 +1,32 @@
 # Known Issues
 
+## Candidate-fit discrepancy: NAPHORA GAMES GROUP — Senior Backend Engineer
+
+Recorded on 2026-12-07. LinkedIn ID: `4498981172`; application job ID at review:
+`3698`. [Source publication](https://www.linkedin.com/jobs/view/4498981172/).
+The complete stored readable text is preserved in
+[tmp/analyzer-evals/candidates/linkedin-4498981172.txt](tmp/analyzer-evals/candidates/linkedin-4498981172.txt), so this
+case does not depend on retaining the application database record.
+
+- Application fit: **68**, reported by the user.
+- Chat assessment: **95**, reported by the user.
+- Independent assessment in this review: **about 90**, without reading the
+  stored fit, using the vacancy text, full `resume.txt`, `resume.ini`, and
+  `candidate_context.txt`.
+
+Investigate the input difference before attributing the discrepancy to scoring:
+the current application supplies `resume.ini` and optional
+`candidate_context.txt`, not the full CV. The full CV describes commercial
+BrainShells experience integrating AI models with Java/Spring backend services
+and AWS infrastructure. The supplemental context mainly describes AI-assisted
+development and the personal JobSeeker project. The vacancy requires production
+AI integration; Java is one of the accepted backend-language alternatives.
+Large-user-base experience and LiveOps/incident ownership remain less explicit
+in the full CV.
+
+This diagnostic example may inform a future dataset addition; it is not a
+dataset or an agreed reference score.
+
 ## Alternative human-language requirements
 
 The system does not represent OR alternatives for human-language requirements.

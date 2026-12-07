@@ -4,15 +4,21 @@ import com.microsoft.playwright.*;
 import com.google.gson.JsonObject;
 import com.google.gson.Gson;
 import com.microsoft.playwright.options.WaitUntilState;
+import com.seeker.logging.LogException;
+import com.seeker.logging.LogInput;
+import com.seeker.logging.LogOutput;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.net.URI;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** One operation on one page. Only caller-selected data and semantic milestones extend waiting. */
+@Slf4j
 public final class BrowserInteraction implements AutoCloseable {
     public record Policy(long probeMillis, long stalledMillis, long maximumMillis) {
         public Policy {
@@ -262,18 +268,28 @@ public final class BrowserInteraction implements AutoCloseable {
 
     /** Readiness and dispatch are atomic in the renderer, including in background tabs.
      * An ambiguous dispatch failure is never retried. Confirmation belongs to a separate await. */
+    @LogInput(include = {"stage", "selector"})
     public void clickOnce(String stage, String selector) throws IOException {
+        String[] previousState = {null};
         await(stage, ACTION, () -> {
             // First obtain readiness without dispatch, so a short busy-DOM timeout is recoverable.
-            boolean ready = Boolean.TRUE.equals(read(page, """
+            Map<?, ?> state = (Map<?, ?>) read(page, """
                 selector => {
                   const nodes = [...document.querySelectorAll(selector)].filter(n => n.getClientRects().length
                     && getComputedStyle(n).visibility !== 'hidden');
-                  return nodes.length === 1 && !nodes[0].matches(':disabled')
-                    && !nodes[0].closest('[aria-disabled="true" i], [inert]');
+                  return {matches: nodes.length, enabled: nodes.length === 1 && !nodes[0].matches(':disabled')
+                    && !nodes[0].closest('[aria-disabled="true" i], [inert]')};
                 }
-                """, selector));
-            if (!ready) return Observation.pending("", "waiting for a unique enabled click target");
+                """, selector);
+            String detail = "matches=" + ((Number) state.get("matches")).intValue()
+                    + ", enabled=" + state.get("enabled");
+            // Repeated polls should not bury the state change that prevented submission.
+            if (!detail.equals(previousState[0])) {
+                log.info("{}: click target {}", stage, detail);
+                previousState[0] = detail;
+            }
+            if (!Boolean.TRUE.equals(state.get("enabled")))
+                return Observation.pending("", "waiting for a unique enabled click target; " + detail);
             try {
                 // waitForFunction may re-evaluate its expression after navigation. Dispatch through
                 // one CDP command instead: re-evaluating a click could submit the same operation twice.
@@ -288,6 +304,8 @@ public final class BrowserInteraction implements AutoCloseable {
         });
     }
 
+    @LogOutput(message = "DOM click result", include = {"#selector", "#result"})
+    @LogException(message = "DOM click outcome unknown; dispatch will not be repeated")
     private static boolean dispatchClick(Page page, String selector) {
         CDPSession session = page.context().newCDPSession(page);
         try {
@@ -305,7 +323,13 @@ public final class BrowserInteraction implements AutoCloseable {
             parameters.addProperty("returnByValue", true);
             parameters.addProperty("userGesture", true);
             JsonObject result = session.send("Runtime.evaluate", parameters);
-            if (result.has("exceptionDetails")) throw new PlaywrightException("DOM click outcome is unknown");
+            if (result.has("exceptionDetails")) {
+                JsonObject details = result.getAsJsonObject("exceptionDetails");
+                JsonObject exception = details.getAsJsonObject("exception");
+                String reason = exception != null && exception.has("description")
+                        ? exception.get("description").getAsString() : details.get("text").getAsString();
+                throw new PlaywrightException("DOM click outcome is unknown: " + reason);
+            }
             return result.getAsJsonObject("result").has("value")
                     && result.getAsJsonObject("result").get("value").getAsBoolean();
         } finally { session.detach(); }

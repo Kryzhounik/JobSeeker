@@ -1,6 +1,8 @@
 package com.seeker.chatevaluator;
 
 import com.seeker.logging.ApplicationLogging;
+import com.seeker.logging.LogException;
+import com.seeker.logging.LogInput;
 
 import java.net.URI;
 import java.nio.file.Path;
@@ -19,17 +21,23 @@ public final class ChatEvaluatorApi {
         textEvaluation = new GptEvaluation(text -> ChatEvaluatorRunner.evaluateTextInBrowser(root, text), store);
     }
 
+    @LogInput(include = "url")
+    @LogException
     public String evaluate(String url) throws Exception {
         validateUrl(url);
         return evaluation.run(url).answer();
     }
 
+    @LogInput(include = {"url", "jobId"})
+    @LogException
     public GptEvaluation.Result evaluate(String url, int jobId) throws Exception {
         validateUrl(url);
         return evaluation.run(url, jobId);
     }
 
     /** Sends the saved description again even when an evaluation exists, replacing it only on success. */
+    @LogInput(include = "jobId")
+    @LogException
     public GptEvaluation.Result evaluateText(int jobId) throws Exception {
         String text = store.loadJobText(jobId);
         return textEvaluation.runFresh(text, jobId);

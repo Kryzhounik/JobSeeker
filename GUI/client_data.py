@@ -38,6 +38,7 @@ from db.job_registry import record_availability_check  # noqa: E402
 from db.gpt_evaluations import load_evaluation, save_evaluation  # noqa: E402
 from db.migrate import migrate_database  # noqa: E402
 from db.collection_runs import list_runs  # noqa: E402
+from job_status_service import update_job_status_by_ids as _update_job_status_by_ids  # noqa: E402
 
 
 DEFAULT_STATUS_VALUES = ("New", "Checked", "Postponed", "Applied", "Closed")
@@ -573,36 +574,6 @@ def find_job_by_source_url(db_path: str | Path, source_url: str) -> str:
             (source_url,),
         ).fetchone()
     return _json(dict(row) if row is not None else None)
-
-
-def _update_job_status_by_ids(
-    connection: sqlite3.Connection,
-    job_ids: list[int],
-    status: str,
-    applied_at: str,
-) -> tuple[int, int]:
-    placeholders = ", ".join("?" for _ in job_ids)
-    result = connection.execute(
-        f"""
-        UPDATE jobs
-        SET status = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id IN ({placeholders})
-        """,
-        [status, *job_ids],
-    )
-    if result.rowcount == 0:
-        raise KeyError("Selected jobs were not found.")
-    created = 0
-    if status == "Applied":
-        connection.execute(
-            f"""
-            INSERT OR IGNORE INTO applications (job_id, applied_at, status)
-            SELECT id, ?, 'Applied' FROM jobs WHERE id IN ({placeholders})
-            """,
-            [applied_at, *job_ids],
-        )
-        created = int(connection.execute("SELECT changes()").fetchone()[0])
-    return int(result.rowcount), created
 
 
 def set_job_status_by_ids(

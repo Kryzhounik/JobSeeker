@@ -9,6 +9,50 @@ from collections.abc import Iterable
 DEFAULT_APPLICATION_STATUSES = ("Applied", "Refused", "Confirmed")
 
 
+def get_job_group(connection: sqlite3.Connection, job_id: int) -> list[int]:
+    """Return the parent and its direct children as internal job IDs."""
+    parent = connection.execute(
+        "SELECT coalesce(source.semantic_duplicate_of, source.id) "
+        "FROM jobs job JOIN source_jobs source ON source.id = job.source_job_ref "
+        "WHERE job.id = ?",
+        (job_id,),
+    ).fetchone()
+    if parent is None:
+        return []
+    rows = connection.execute(
+        "SELECT job.id FROM jobs job "
+        "JOIN source_jobs source ON source.id = job.source_job_ref "
+        "WHERE source.id = ? OR source.semantic_duplicate_of = ?",
+        (parent[0], parent[0]),
+    ).fetchall()
+    return [int(row[0]) for row in rows]
+
+
+def update_job_status(connection: sqlite3.Connection, job_id: int, status: str) -> int:
+    result = connection.execute(
+        """
+        UPDATE jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?
+        """,
+        (status, job_id),
+    )
+    return int(result.rowcount)
+
+
+def has_application_for_jobs(connection: sqlite3.Connection, job_ids: list[int]) -> bool:
+    placeholders = ", ".join("?" for _ in job_ids)
+    return connection.execute(
+        f"SELECT 1 FROM applications WHERE job_id IN ({placeholders}) LIMIT 1",
+        job_ids,
+    ).fetchone() is not None
+
+
+def create_for_job(connection: sqlite3.Connection, job_id: int, applied_at: str) -> None:
+    connection.execute(
+        "INSERT INTO applications (job_id, applied_at, status) VALUES (?, ?, 'Applied')",
+        (job_id, applied_at),
+    )
+
+
 def create_for_source_urls(
     connection: sqlite3.Connection,
     source_urls: Iterable[str],
