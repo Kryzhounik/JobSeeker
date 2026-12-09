@@ -9,3 +9,6 @@ e8b292af139ddad1785e9e7f42c1448858b4b6d3:GUI/JavaFX/src/test/java/com/seeker/gui
 
 # LinkedIn HTML component identifiers in historical snapshot
 e8a91e4c527d452d4749dcb3a659f011b2ede852:Data/_ab_linkedin_moldova_20260821/browser/raw/linkedin/pages/4173050863.html:generic-api-key:1
+
+# LinkedIn HTML component identifiers in the archived long-description fixture
+2c8127bd3b5719238181a33f943733447607be60:EasyReasoning/backlog-resources/long-descriptions/4489021678.html:generic-api-key:1
