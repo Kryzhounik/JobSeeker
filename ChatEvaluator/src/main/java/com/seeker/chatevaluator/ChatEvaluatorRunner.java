@@ -5,6 +5,8 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.Request;
+import com.microsoft.playwright.TimeoutError;
+import com.seeker.logging.LogException;
 import com.seeker.browser.ManagedBrowser;
 import com.seeker.browser.BrowserInteraction;
 import com.seeker.browser.LinkedInJobPage;
@@ -172,7 +174,7 @@ public final class ChatEvaluatorRunner {
 
     static String sendAndAwait(Page page, String chatUrl, String message) throws IOException {
         try (var interaction = new BrowserInteraction(page, ChatEvaluatorRunner::conversationData)) {
-            interaction.fill("entering the vacancy message", ":is(" + COMPOSER_SELECTOR + "):visible", message);
+            enterMessage(page, interaction, message);
             Map<?, ?> beforeState = interaction.await("checking history before sending", BrowserInteraction.ACTION, () -> {
                 requireConversation(page, chatUrl);
                 var state = conversationState(page);
@@ -219,6 +221,35 @@ public final class ChatEvaluatorRunner {
                 return BrowserInteraction.Observation.pending(progress, "waiting for a completed, stable answer with the matching IDs");
             });
         }
+    }
+
+    static void enterMessage(Page page, BrowserInteraction interaction, String message) throws IOException {
+        // Normalize line endings before Chromium inserts multiline contenteditable text.
+        String text = message.replace("\r\n", "\n").replace('\r', '\n');
+        try {
+            fillComposer(page, text);
+        } catch (TimeoutError uncertain) {
+            // fill can time out after inserting the text. Observe its result instead of inserting again.
+            interaction.await("confirming the entered vacancy message", BrowserInteraction.ACTION, () -> {
+                String actual = (String) BrowserInteraction.read(page, """
+                    selector => {
+                      const editors = [...document.querySelectorAll(selector)].filter(node =>
+                        node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
+                      if (editors.length !== 1) return null;
+                      return editors[0].value ?? editors[0].innerText ?? '';
+                    }
+                    """, COMPOSER_SELECTOR);
+                if (actual != null && normalizedMessage(text).equals(normalizedMessage(actual)))
+                    return BrowserInteraction.Observation.ready(true);
+                return BrowserInteraction.Observation.pending("", "editor text does not match the vacancy message; no message was sent");
+            });
+        }
+    }
+
+    @LogException(types = TimeoutError.class,
+            message = "Composer fill timed out; checking the entered text without repeating the insertion")
+    private static void fillComposer(Page page, String text) {
+        messageComposer(page).fill(text, new Locator.FillOptions().setTimeout(BrowserInteraction.ACTION.probeMillis()));
     }
 
     @FunctionalInterface

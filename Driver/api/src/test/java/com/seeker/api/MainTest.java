@@ -49,9 +49,13 @@ class MainTest {
         Captured directInvalidUrl = capture(projectRoot, () -> ChatEvaluatorCli.execute(new String[]{"not-a-url"}));
         Captured routedInvalidUrl = capture(projectRoot, () -> Main.execute(new String[]{"chat-eval", "not-a-url"}));
         assertEquals(1, directInvalidUrl.code());
-        assertEquals(directInvalidUrl, routedInvalidUrl);
+        assertEquals(directInvalidUrl.code(), routedInvalidUrl.code());
+        assertEquals(directInvalidUrl.stdout(), routedInvalidUrl.stdout());
         assertEquals("", directInvalidUrl.stdout());
-        assertFalse(directInvalidUrl.stderr().isBlank());
+        // stderr also contains timestamped API logs and call-path-dependent exception stacks.
+        String expectedError = "Expected one HTTP(S) vacancy URL.";
+        assertTrue(directInvalidUrl.stderr().lines().anyMatch(expectedError::equals), directInvalidUrl.stderr());
+        assertTrue(routedInvalidUrl.stderr().lines().anyMatch(expectedError::equals), routedInvalidUrl.stderr());
     }
 
     @Test
