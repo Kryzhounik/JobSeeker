@@ -26,3 +26,18 @@ This is a temporary limitation: the data and scoring model for representing
 optional language requirements and accounting for them in Candidate Fit is not
 ready. Until that model is introduced, optional languages must not cause a hard
 rejection or affect Candidate Fit.
+
+## Programming-language requirements
+
+`core` captures a skill fundamental to the work, even when the vacancy leaves
+it implicit. A C++ Developer role implies C++ proficiency without having to
+list it under Requirements. The programming-language filter checks `core`
+languages at proficiency rank 3 or higher.
+
+An earlier version filtered on `required`. Employers often allow some latitude
+even for explicit requirements: Java 21 experience can still be relevant to
+a vacancy listing Java 22+. Candidate Fit therefore leaves `required` gaps to
+semantic evaluation.
+
+Extraction can still lose an explicitly accepted alternative to a core language.
+The [Cast AI backlog item](BACKLOG.md#preserve-broader-accepted-alternatives-in-core-requirements) tracks this limitation.
