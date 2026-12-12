@@ -31,7 +31,7 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.project = self.root / "fixture-project"
         self.workspace = self.root / "evaluation" / "workspace"
-        self.results = self.root / "evaluation" / "results"
+        self.results = self.project / "Data" / "evals" / "analyzer" / "inputs"
         self.dataset = self.root / "inputs" / "dataset.sql"
         self.scores = self.root / "inputs" / "expected-scores.csv"
         self.expected_facts = self.root / "inputs" / "expected-facts" / "linkedin" / "test-job-1.json"
@@ -263,27 +263,6 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
 
         self.assertEqual(sentinel.read_text(), "previous workspace")
 
-    def test_snapshot_preserves_nested_prompt_includes_and_schema_bytes(self) -> None:
-        prompt = self.project / "Driver/analyzer/job_facts/extract.md"
-        nested = self.project / "Driver/common/prompts/eval-nested.txt"
-        nested.write_text("{{ shared policy => Driver/contracts/technology_levels.md }}", encoding="utf-8")
-        prompt.write_text("{{ nested => Driver/common/prompts/eval-nested.txt }}", encoding="utf-8")
-        inputs = self.results / "fixture-run" / "inputs"
-
-        run.snapshot_model_inputs(self.project, inputs)
-
-        self.assertEqual((inputs / "prompts/Driver/analyzer/job_facts/extract.md").read_bytes(),
-                         prompt.read_bytes())
-        self.assertEqual((inputs / "prompts/Driver/common/prompts/eval-nested.txt").read_bytes(),
-                         nested.read_bytes())
-        self.assertEqual((inputs / "prompts/Driver/contracts/technology_levels.md").read_bytes(),
-                         (self.project / "Driver/contracts/technology_levels.md").read_bytes())
-        self.assertEqual((inputs / "schemas/job_analysis.schema.json").read_bytes(),
-                         (self.project / "Driver/contracts/job_analysis.schema.json").read_bytes())
-        nested.write_text("subsequent change", encoding="utf-8")
-        self.assertNotEqual((inputs / "prompts/Driver/common/prompts/eval-nested.txt").read_bytes(),
-                            nested.read_bytes())
-
     def test_main_retains_failed_run_artifacts_and_separates_next_result(self) -> None:
         scores = self.scores
         scores.write_text("source,job_id,minimum_percent,maximum_percent\nlinkedin,test-job-1,80,80\n", encoding="utf-8")
@@ -336,27 +315,11 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         self.assertFalse((failed_result / "report.json").exists())
         self.assertFalse((failed_result / "facts-report.json").exists())
         self.assertFalse((failed_result / "report.csv").exists())
-        self.assertEqual((failed_result / "inputs" / "expected-scores.csv").read_bytes(), scores.read_bytes())
-        self.assertEqual(
-            (failed_result / "inputs" / "expected-facts" / "linkedin" / "test-job-1.json").read_bytes(),
-            self.expected_facts.read_bytes(),
-        )
-        self.assertFalse((failed_result / "inputs" / "Driver").exists())
-        self.assertTrue((failed_result / "inputs" / "settings" / "codex_proxy" / "config.ini").is_file())
         self.assertTrue((failed_result / "metadata.json").is_file())
-        self.assertTrue((failed_result / "outputs" / "jobs.sqlite").is_file())
-        self.assertTrue((failed_result / "inputs" / "Profile" / "resume.ini").is_file())
-        saved_prompt = failed_result / "inputs/prompts/Driver/analyzer/job_facts/extract.md"
-        original_prompt = saved_prompt.read_bytes()
-        self.assertEqual(original_prompt, (self.project / "Driver/analyzer/job_facts/extract.md").read_bytes())
-        self.assertTrue((failed_result / "inputs/prompts/Driver/contracts/technology_levels.md").is_file())
-        self.assertTrue((failed_result / "inputs/prompts/Driver/common/prompts/untrusted_content.md").is_file())
-        self.assertTrue((failed_result / "inputs/schemas/job_analysis.schema.json").is_file())
-        self.assertTrue((failed_result / "outputs" / "logs" / "job-facts.stdout.log").is_file())
-        self.assertTrue((failed_result / "outputs" / "logs" / "finish-analysis.stderr.log").is_file())
-
-        next_prompt = original_prompt + b"\nChanged instruction for the next evaluation.\n"
-        (self.project / "Driver/analyzer/job_facts/extract.md").write_bytes(next_prompt)
+        self.assertEqual({path.name for path in failed_result.iterdir()}, {"metadata.json"})
+        self.assertTrue((self.workspace / "Data" / "jobs.sqlite").is_file())
+        self.assertTrue((self.workspace / "Data" / "logs" / "job-facts.stdout.log").is_file())
+        self.assertTrue((self.workspace / "Data" / "logs" / "finish-analysis.stderr.log").is_file())
         with patch.object(run.subprocess, "run", side_effect=fake_subprocess), patch.object(
             sys, "argv", ["run.py", str(self.dataset), "--java", "fake-java"]
         ):
@@ -365,6 +328,10 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         all_results = list(self.results.iterdir())
         self.assertEqual(len(all_results), 2)
         successful_result = next(path for path in all_results if path != failed_result)
+        self.assertEqual(
+            {path.name for path in successful_result.iterdir()},
+            {"metadata.json", "report.csv", "report.json", "facts-report.json"},
+        )
         report = json.loads((successful_result / "report.json").read_text(encoding="utf-8"))
         self.assertTrue(report["complete"])
         self.assertEqual(report["metrics"]["asymmetric_mse"], 300)
@@ -382,7 +349,7 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         self.assertIn(["Fields compared", "3"], rows)
         self.assertIn(["Fields matching", "3"], rows)
         self.assertIn(["Fields differing", "0"], rows)
-        saved_filter = successful_result / "inputs" / "Profile" / "Driver" / "analyzer" / "filter.ini"
+        saved_filter = self.workspace / "Data" / "Profile" / "Driver" / "analyzer" / "filter.ini"
         saved_filter_config = configparser.ConfigParser()
         saved_filter_config.read(saved_filter, encoding="utf-8")
         self.assertEqual(
@@ -390,10 +357,6 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
              for key in ("languages", "programming_languages", "remote", "relocation")},
             {key: "off" for key in ("languages", "programming_languages", "remote", "relocation")},
         )
-        self.assertTrue((failed_result / "outputs" / "jobs.sqlite").is_file())
-        self.assertEqual(saved_prompt.read_bytes(), original_prompt)
-        self.assertEqual((successful_result / "inputs/prompts/Driver/analyzer/job_facts/extract.md").read_bytes(),
-                         next_prompt)
         self.assertEqual(
             [Path(args[2]).name for args in java_commands],
             ["workflow-orchestrator.jar"] * 4,
@@ -415,8 +378,6 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         metadata = json.loads((failed_result / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["model"], "fixture-model")
         self.assertEqual(metadata["job_ids"], ["test-job-1"])
-        self.assertEqual(metadata["inputs_sha256"]["prompts/Driver/analyzer/job_facts/extract.md"],
-                         run.digest(saved_prompt))
 
 
 if __name__ == "__main__":

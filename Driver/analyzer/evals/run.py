@@ -11,7 +11,6 @@ import json
 import math
 import os
 from pathlib import Path
-import re
 import shutil
 import sqlite3
 import subprocess
@@ -31,14 +30,6 @@ REQUIRED_PROFILE_FILES = (
     "resume.ini", "Driver/analyzer/filter.ini", "Driver/analyzer/interest.ini",
 )
 OPTIONAL_PROFILE_FILES = ("candidate_context.txt",)
-PROMPT_FILES = (
-    "Driver/analyzer/job_facts/extract.md",
-    "Driver/analyzer/candidate_fit/evaluate.md",
-    "Driver/codex_proxy/metrics_proxy.py",
-    "Tools/codex_proxy/transport_instructions.md",
-    "Tools/codex_proxy/codex_cli.py",
-    "Tools/codex_proxy/output_schema.py",
-)
 
 
 def copy_tree(source: Path, target: Path) -> None:
@@ -171,32 +162,6 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def snapshot_model_inputs(workspace: Path, inputs: Path) -> None:
-    """Keep prompt sources and schemas from the same isolated tree Java uses."""
-    workspace = workspace.resolve()
-    pending = [(workspace / name, name.endswith(".md")) for name in PROMPT_FILES]
-    saved: set[Path] = set()
-    while pending:
-        source, follow_includes = pending.pop()
-        source = source.resolve()
-        if source in saved:
-            continue
-        target = inputs / "prompts" / source.relative_to(workspace)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
-        saved.add(source)
-        if follow_includes:
-            includes = re.findall(r"\{\{\s*[^{}\r\n]+?\s*=>\s*([^{}\r\n]+?)\s*\}\}",
-                                  source.read_text(encoding="utf-8"))
-            pending.extend((workspace / reference.strip(), True) for reference in includes)
-
-    contracts = workspace / "Driver" / "contracts"
-    for schema in contracts.rglob("*.json"):
-        target = inputs / "schemas" / schema.relative_to(contracts)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(schema, target)
-
-
 def create_result_directory(results_dir: Path, run_name: str) -> Path:
     results_dir.mkdir(parents=True, exist_ok=True)
     index = 1
@@ -238,62 +203,34 @@ def main() -> None:
         return
 
     run_name = datetime.now().astimezone().strftime("%Y-%m-%d_%H-%M-%S")
-    result = create_result_directory(EVAL_ROOT / "results", run_name)
+    result = create_result_directory(ROOT / "Data" / "evals" / "analyzer" / args.dataset.resolve().parent.name, run_name)
     print(f"Evaluation results: {result}", flush=True)
-    inputs = result / "inputs"
-    outputs = result / "outputs"
+    inputs = workspace / "eval-inputs"
     inputs.mkdir()
-    outputs.mkdir()
-    logs = outputs / "logs"
-    logs.mkdir()
-    shutil.copy2(args.dataset, inputs / "dataset.sql")
     shutil.copy2(scores, inputs / "expected-scores.csv")
     shutil.copytree(expected_facts, inputs / "expected-facts")
-    shutil.copytree(workspace / "Data" / "Profile", inputs / "Profile")
-    for name in ("analyzer/config/execution.ini", "analyzer/config/language_levels.ini", "codex_proxy/config.ini"):
-        target = inputs / "settings" / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(workspace / "Driver" / name, target)
-    shutil.copy2(workspace / "Tools" / "runtime.properties", inputs / "settings" / "runtime.properties")
-    snapshot_model_inputs(workspace, inputs)
+    logs = workspace / "Data" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
     settings = configparser.ConfigParser()
     settings.read(workspace / "Driver" / "codex_proxy" / "config.ini", encoding="utf-8")
     execution = configparser.ConfigParser()
     execution.read(workspace / "Driver" / "analyzer" / "config" / "execution.ini", encoding="utf-8")
     git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True)
     status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=True)
-    manifest = {**prepared, "dataset_sha256": digest(args.dataset), "git_commit": git.stdout.strip(),
+    manifest = {"run_id": prepared["run_id"], "source": prepared["source"], "job_ids": prepared["job_ids"],
+                "dataset_sha256": digest(args.dataset), "git_commit": git.stdout.strip(),
                 "git_status": status.stdout, "model": settings.get("proxy", "model"),
                 "reasoning_effort": settings.get("proxy", "reasoning_effort"),
-                "execution": dict(execution["job_facts"]),
-                "inputs_sha256": {p.relative_to(inputs).as_posix(): digest(p)
-                                  for p in inputs.rglob("*") if p.is_file()},
-                "files_sha256": {
-                    **{str(p.relative_to(workspace)): digest(p)
-                       for p in (workspace / "Driver").rglob("*") if p.is_file()},
-                    str(jar.relative_to(ROOT)): digest(jar),
-                    **{str(p.relative_to(ROOT)): digest(p)
-                       for p in (ROOT / "libs").rglob("*") if p.is_file()},
-                }}
+                "execution": dict(execution["job_facts"])}
     (result / "metadata.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    try:
-        for command in ("job-facts", "finish-analysis"):
-            with (logs / f"{command}.stdout.log").open("w", encoding="utf-8") as stdout, \
-                 (logs / f"{command}.stderr.log").open("w", encoding="utf-8") as stderr:
-                subprocess.run([args.java, "-jar", str(jar), command, prepared["run_id"], prepared["source"],
-                                ",".join(prepared["job_ids"])], cwd=workspace, env=isolated_env(workspace),
-                               stdout=stdout, stderr=stderr, check=True)
-    finally:
-        for item in (workspace / "Data").iterdir():
-            if item.name == "Profile":
-                continue
-            target = outputs / item.name
-            if item.is_dir():
-                shutil.copytree(item, target, dirs_exist_ok=True)
-            else:
-                shutil.copy2(item, target)
-    report = build_report(result, args.k)
-    facts = compare_facts(inputs / "expected-facts", outputs / "analyzed")
+    for command in ("job-facts", "finish-analysis"):
+        with (logs / f"{command}.stdout.log").open("w", encoding="utf-8") as stdout, \
+             (logs / f"{command}.stderr.log").open("w", encoding="utf-8") as stderr:
+            subprocess.run([args.java, "-jar", str(jar), command, prepared["run_id"], prepared["source"],
+                            ",".join(prepared["job_ids"])], cwd=workspace, env=isolated_env(workspace),
+                           stdout=stdout, stderr=stderr, check=True)
+    report = build_report(manifest, inputs / "expected-scores.csv", workspace / "Data" / "jobs.sqlite", args.k)
+    facts = compare_facts(inputs / "expected-facts", workspace / "Data" / "analyzed")
     save_report(result, report, facts)
     save_facts_report(result, facts)
     print(f"Evaluation reports: {result}", flush=True)

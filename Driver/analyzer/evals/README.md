@@ -9,13 +9,12 @@ and browser collection are not run.
 The evaluation is intended to measure extraction followed by semantic Candidate
 Fit scoring with the scripted hard filters disabled: human languages, remote
 location, relocation and core programming languages. Extraction of individual
-location and language facts can be assessed separately using the saved database
-and analyzed JSON; those cases do not need to be tested through hard rejection.
+location and language facts can be assessed separately using the workspace database
+and analyzed JSON before the next run resets the workspace.
 See [evaluation issues](ISSUES.md) for discrepancies found in the first run.
 
 The runner disables those filters in the workspace's dataset-profile copy; it does not
-change the dataset files. The saved profile records the settings used. The
-first saved run was performed with the filters enabled.
+change the dataset files. The first saved run was performed with the filters enabled.
 
 ## Prerequisites and dataset
 
@@ -46,8 +45,7 @@ candidate profile requires reviewing the reference scores.
 Experiment settings remain in `Driver/codex_proxy/config.ini` and
 `Driver/analyzer/config/execution.ini`: they select model, reasoning effort,
 grouping and parallelism. The language-normalization policy is
-`Driver/analyzer/config/language_levels.ini`. Their effective copies are saved
-with each result. Machine-specific Python/JPy paths and authentication remain
+`Driver/analyzer/config/language_levels.ini`. Machine-specific Python/JPy paths and authentication remain
 local; they are not candidate fixtures.
 
 The dataset is a UTF-8 SQL file applied after the normal schema and migrations.
@@ -81,24 +79,10 @@ Java must be on `PATH`, or select it with `--java <path>`. Preparation resets
 `tmp/analyzer-evals/workspace`, copies the deployed Python code, prompts and
 dataset profile, overrides the database and raw paths, and checks Python
 module and profile resolution before running either command. Each real run
-gets a new directory under `tmp/analyzer-evals/results/`, named by local date
-and time, for example `2026-11-28_14-30-00`. It contains inputs, outputs,
-metadata and reports. The inputs include the dataset, expected facts/scores,
-effective profile and settings; outputs include SQLite, generated JSON and logs.
-Before either Java command starts, the runner saves the job-facts and Candidate
-Fit prompts with every recursively included fragment under `inputs/prompts/`,
-preserving their project-relative paths. That snapshot also contains the
-transport instructions, prompt-composition code and CLI schema adapter from the
-isolated workspace. `inputs/schemas/` contains the JSON contracts. Together with
-the effective profile, language policy and settings, these preserve the model
-input definitions even when the working files change or the workspace is reset.
-The manifest records hashes for all archived input files. Generated analyzed and
-scored JSON, thread IDs, usage and errors remain in the existing output files,
-SQLite and logs. The runner owns these snapshots; the production proxy has no
-experiment-specific behavior.
-Outputs from a failed command are retained there too. These directories contain
-candidate data and full model inputs. A subsequent run resets the
-workspace but leaves earlier result directories intact.
+gets a new directory under `Data/evals/analyzer/<dataset>/`, named by local date
+and time, for example `2026-11-28_14-30-00`. It contains `metadata.json`,
+`report.csv`, `report.json` and `facts-report.json`. The temporary workspace
+contains intermediate files and logs and is reset by the next run.
 
 Real model calls require network access from the runner and its child Codex CLI
 processes. When launching from a Codex session with restricted network access,
@@ -115,10 +99,10 @@ workspace when starting a run.
 ## Optional: recalculate a report
 
 ```powershell
-python Driver/analyzer/evals/report.py tmp/analyzer-evals/results/<evaluation-run-id>
+python Driver/analyzer/evals/report.py Data/evals/analyzer/<dataset>/<evaluation-run-id>
 ```
 
-This separate command reads the saved database and reference scores without model calls,
+This separate command recalculates the saved report without model calls,
 and writes `report.csv` and `report.json` in the result directory. The report contains each vacancy's
 reference, actual score, signed error and asymmetric loss, plus aggregate
 asymmetric MSE, MSE and bias. Underestimates use a coefficient of 3 by default;

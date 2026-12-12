@@ -12,22 +12,21 @@ import sqlite3
 from statistics import fmean
 
 
-def build_report(result_dir: Path, k: float) -> dict:
+def build_report(metadata: dict, scores: Path, database: Path, k: float) -> dict:
     if not math.isfinite(k) or k <= 0:
         raise ValueError('Underestimation penalty must be a positive finite number')
-    metadata = json.loads((result_dir / 'metadata.json').read_text(encoding='utf-8'))
     scope = [(metadata['source'], str(job_id)) for job_id in metadata['job_ids']]
     if not scope or len(scope) != len(set(scope)):
         raise ValueError('Experiment scope must be nonempty and contain unique identities')
     references = {}
-    with (result_dir / 'inputs' / 'expected-scores.csv').open(encoding='utf-8', newline='') as file:
+    with scores.open(encoding='utf-8', newline='') as file:
         for row in csv.DictReader(file):
             key = (row['source'], row['job_id'])
             low, high = float(row['minimum_percent']), float(row['maximum_percent'])
             if key in references or not math.isfinite(low) or low != high or not 0 <= low <= 100:
                 raise ValueError(f'Invalid or non-point reference score: {key}')
             references[key] = low
-    database = (result_dir / 'outputs' / 'jobs.sqlite').resolve(strict=True)
+    database = database.resolve(strict=True)
     with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as connection:
         actuals = {(source, job_id): (status, score, company, title)
                    for source, job_id, status, score, company, title in connection.execute(
@@ -60,6 +59,18 @@ def build_report(result_dir: Path, k: float) -> dict:
                    'bias': fmean(row['error'] for row in vacancies)}
     return {'complete': complete, 'underestimation_penalty': k, 'metrics': metrics,
             'vacancies': vacancies, 'extra_references': extra_references}
+
+
+def recalculate_report(report: dict, k: float) -> dict:
+    if not math.isfinite(k) or k <= 0:
+        raise ValueError('Underestimation penalty must be a positive finite number')
+    for row in report['vacancies']:
+        error = row['error']
+        row['asymmetric_loss'] = (k if error < 0 else 1) * error ** 2 if error is not None else None
+    report['underestimation_penalty'] = k
+    if report['complete']:
+        report['metrics']['asymmetric_mse'] = fmean(row['asymmetric_loss'] for row in report['vacancies'])
+    return report
 
 
 def save_report(result_dir: Path, report: dict, facts: dict | None = None) -> None:
@@ -104,7 +115,7 @@ def main() -> None:
     parser.add_argument('result_dir', type=Path, help='Saved evaluation result directory')
     parser.add_argument('--k', type=float, default=3.0, help='Underestimation penalty (default: 3)')
     args = parser.parse_args()
-    report = build_report(args.result_dir, args.k)
+    report = recalculate_report(json.loads((args.result_dir / 'report.json').read_text(encoding='utf-8')), args.k)
     facts_path = args.result_dir / 'facts-report.json'
     facts = json.loads(facts_path.read_text(encoding='utf-8')) if facts_path.is_file() else None
     save_report(args.result_dir, report, facts)

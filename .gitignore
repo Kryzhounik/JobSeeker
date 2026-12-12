@@ -1,5 +1,17 @@
 # Local job data
-/Data/
+/Data/*
+!/Data/evals/
+/Data/evals/*
+!/Data/evals/analyzer/
+/Data/evals/analyzer/*
+!/Data/evals/analyzer/*/
+/Data/evals/analyzer/*/*
+!/Data/evals/analyzer/*/*/
+/Data/evals/analyzer/*/*/*
+!/Data/evals/analyzer/*/*/metadata.json
+!/Data/evals/analyzer/*/*/report.csv
+!/Data/evals/analyzer/*/*/report.json
+!/Data/evals/analyzer/*/*/facts-report.json
 
 # Java collector build artifacts
 **/target/

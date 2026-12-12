@@ -8,12 +8,14 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 DRIVER_ROOT = Path(__file__).resolve().parents[1]
 if str(DRIVER_ROOT) not in sys.path:
     sys.path.insert(0, str(DRIVER_ROOT))
 
+from analyzer.evals import report as report_module
 from analyzer.evals.report import build_report, save_report
 
 
@@ -90,7 +92,12 @@ class AnalyzerEvalReportTest(unittest.TestCase):
     def test_calculates_asymmetric_mse_mse_bias_and_rows(self) -> None:
         self._write_inputs()
 
-        report = build_report(self.result_dir, 3)
+        report = build_report(
+            {"source": "linkedin", "job_ids": ["job-1", "job-2", "job-3"]},
+            self.result_dir / "inputs" / "expected-scores.csv",
+            self.result_dir / "outputs" / "jobs.sqlite",
+            3,
+        )
 
         self.assertTrue(report["complete"])
         self.assertAlmostEqual(report["metrics"]["asymmetric_mse"], 400 / 3)
@@ -104,7 +111,12 @@ class AnalyzerEvalReportTest(unittest.TestCase):
             connection.execute("DELETE FROM jobs WHERE source_job_ref = 2")
         self._write_inputs()
 
-        report = build_report(self.result_dir, 3)
+        report = build_report(
+            {"source": "linkedin", "job_ids": ["job-1", "job-2", "job-3"]},
+            self.result_dir / "inputs" / "expected-scores.csv",
+            self.result_dir / "outputs" / "jobs.sqlite",
+            3,
+        )
 
         self.assertFalse(report["complete"])
         self.assertEqual(
@@ -123,7 +135,12 @@ class AnalyzerEvalReportTest(unittest.TestCase):
             with self.subTest(job_ids=job_ids, references=references):
                 self._write_inputs(job_ids=job_ids, references=references)
 
-                report = build_report(self.result_dir, 3)
+                report = build_report(
+                    {"source": "linkedin", "job_ids": list(job_ids)},
+                    self.result_dir / "inputs" / "expected-scores.csv",
+                    self.result_dir / "outputs" / "jobs.sqlite",
+                    3,
+                )
 
                 self.assertFalse(report["complete"])
                 self.assertTrue(
@@ -134,7 +151,12 @@ class AnalyzerEvalReportTest(unittest.TestCase):
         with closing(sqlite3.connect(self.result_dir / "outputs" / "jobs.sqlite")) as connection, connection:
             connection.execute("DELETE FROM jobs WHERE source_job_ref = 2")
         self._write_inputs()
-        report = build_report(self.result_dir, 3)
+        report = build_report(
+            {"source": "linkedin", "job_ids": ["job-1", "job-2", "job-3"]},
+            self.result_dir / "inputs" / "expected-scores.csv",
+            self.result_dir / "outputs" / "jobs.sqlite",
+            3,
+        )
 
         save_report(self.result_dir, report)
 
@@ -164,6 +186,28 @@ class AnalyzerEvalReportTest(unittest.TestCase):
         self.assertEqual(missing["asymmetric_loss"], "")
         self.assertEqual(missing["status"], "SAVED")
         self.assertTrue((self.result_dir / "report.json").exists())
+
+    def test_main_recalculates_saved_report_without_database_or_reference_inputs(self) -> None:
+        self._write_inputs()
+        report = build_report(
+            {"source": "linkedin", "job_ids": ["job-1", "job-2", "job-3"]},
+            self.result_dir / "inputs" / "expected-scores.csv",
+            self.result_dir / "outputs" / "jobs.sqlite",
+            3,
+        )
+        save_report(self.result_dir, report)
+        (self.result_dir / "outputs").rename(self.result_dir / "workspace-data")
+        (self.result_dir / "inputs").rename(self.result_dir / "dataset-inputs")
+
+        with patch.object(sys, "argv", ["report.py", str(self.result_dir), "--k", "5"]), patch(
+            "builtins.print"
+        ):
+            report_module.main()
+
+        saved = json.loads((self.result_dir / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["underestimation_penalty"], 5)
+        self.assertAlmostEqual(saved["metrics"]["asymmetric_mse"], 600 / 3)
+        self.assertEqual(saved["metrics"]["mse"], 200 / 3)
 
 
 if __name__ == "__main__":
