@@ -14,14 +14,19 @@ from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
+import sys
+from uuid import uuid4
 from zipfile import ZipFile
 
 if __package__:
-    from .report import build_report, save_report
+    from .report import append_filter_report, build_report, save_report
     from .facts_report import compare_facts, save_facts_report
+    from .filter_report import compare_filters
 else:
-    from report import build_report, save_report
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from report import append_filter_report, build_report, save_report
     from facts_report import compare_facts, save_facts_report
+    from filter_report import compare_filters
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -35,7 +40,7 @@ OPTIONAL_PROFILE_FILES = ("candidate_context.txt",)
 def copy_tree(source: Path, target: Path) -> None:
     shutil.copytree(source, target, ignore=shutil.ignore_patterns(
         "__pycache__", "*.pyc", "target", "node_modules", "evals"
-    ))
+    ), dirs_exist_ok=True)
 
 
 def property_file(path: Path) -> dict[str, str]:
@@ -175,40 +180,104 @@ def create_result_directory(results_dir: Path, run_name: str) -> Path:
             index += 1
 
 
+def reset_fit(workspace: Path, source: str, job_ids: list[str]) -> str:
+    run_id = 'eval-fit-' + uuid4().hex
+    database = workspace / 'Data' / 'jobs.sqlite'
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute('PRAGMA foreign_keys=ON')
+        connection.execute("INSERT INTO collection_runs(run_id,status,collection_status) VALUES (?, 'pending', 'complete')", (run_id,))
+        for job_id in job_ids:
+            connection.execute('DELETE FROM jobs WHERE source_job_ref IN (SELECT id FROM source_jobs WHERE source=? AND source_job_id=?)', (source, job_id))
+            connection.execute("UPDATE source_jobs SET processing_status='ANALYZED' WHERE source=? AND source_job_id=?", (source, job_id))
+    return run_id
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dataset", type=Path, help="Path to dataset.sql")
+    parser.add_argument("dataset", nargs="?", type=Path, help="Path to dataset.sql")
     parser.add_argument("--prepare-only", action="store_true", help="Prepare and validate without model calls")
     parser.add_argument("--java", default="java", help="Java executable")
     parser.add_argument("--k", type=float, default=3.0, help="Underestimation penalty (default: 3)")
+    parser.add_argument('-extract', action='store_true')
+    parser.add_argument('-filter', action='store_true')
+    parser.add_argument('-fit', action='store_true')
+    parser.add_argument('-full', action='store_true')
+    parser.add_argument('-id', dest='job_id')
+    parser.add_argument('-result', action='store_true')
     args = parser.parse_args()
     if not math.isfinite(args.k) or args.k <= 0:
         parser.error("--k must be a positive finite number")
-    scores = args.dataset.parent / "expected-scores.csv"
-    expected_facts = args.dataset.parent / "expected-facts"
-    if not args.prepare_only and not scores.is_file():
-        raise FileNotFoundError(f"Missing reference scores: {scores}")
-    if not args.prepare_only and not expected_facts.is_dir():
-        raise FileNotFoundError(f"Missing expected facts: {expected_facts}")
-    workspace = EVAL_ROOT / "workspace"
-    prepared = prepare(args.dataset, workspace, ROOT)
+    default_full = not (args.extract or args.filter or args.fit or args.full)
+    extract = args.extract or args.full or default_full or args.prepare_only
+    filters = args.filter or args.full or default_full
+    fit = args.fit or args.full or default_full
+    if extract:
+        run_name = datetime.now().astimezone().strftime("%Y-%m-%d_%H-%M-%S")
+        workspace = create_result_directory(EVAL_ROOT / 'workspaces', run_name)
+        print(f"Evaluation workspace: {workspace}", flush=True)
+    else:
+        workspace = Path.cwd().resolve()
+        if workspace.parent != (EVAL_ROOT / 'workspaces').resolve():
+            raise ValueError('Run this stage from the workspace created by -extract')
+    inputs = workspace / 'eval-inputs'
+    if extract:
+        dataset = (args.dataset or ROOT / 'Driver/analyzer/evals/datasets/linkedin-27/dataset.sql').resolve()
+        prepared = prepare(dataset, workspace, ROOT)
+        inputs.mkdir()
+        for name in ('expected-scores.csv', 'expected-facts', 'expected-filters.json'):
+            source_path = dataset.parent / name
+            if source_path.is_dir():
+                shutil.copytree(source_path, inputs / name)
+            elif source_path.is_file():
+                shutil.copy2(source_path, inputs / name)
+        prepared['dataset'] = str(dataset)
+        prepared['dataset_sha256'] = digest(dataset)
+    else:
+        meta_path = inputs / 'metadata.json'
+        if not meta_path.is_file():
+            raise FileNotFoundError(f'No completed extract in workspace: {workspace}')
+        prepared = json.loads(meta_path.read_text(encoding='utf-8'))
+        dataset = Path(prepared['dataset'])
+        if args.dataset and args.dataset.resolve() != dataset:
+            raise ValueError('Dataset does not match the prepared workspace')
+    all_ids = prepared['job_ids']
+    if args.job_id and args.job_id not in all_ids:
+        raise ValueError(f'Vacancy not in dataset: {args.job_id}')
+    ids = [args.job_id] if args.job_id else all_ids
+    source = prepared['source']
+    if extract:
+        prepared['job_ids'] = ids
+        prepared['partial_scope'] = bool(args.job_id)
+    else:
+        required = [workspace / 'Data/jobs.sqlite', workspace / 'Data/Profile/resume.ini',
+                    workspace / 'Data/Profile/Driver/analyzer/filter.ini']
+        if fit:
+            required.append(workspace / 'Data/Profile/Driver/analyzer/interest.ini')
+        required += [workspace / 'Data/analyzed' / source / f'{job_id}.json' for job_id in ids]
+        missing = [str(path) for path in required if not path.is_file()]
+        if missing:
+            raise FileNotFoundError('Missing eval inputs: ' + ', '.join(missing))
+        if fit:
+            for name in ('analyzer', 'common', 'contracts', 'db', 'codex_proxy'):
+                copy_tree(ROOT / 'Driver' / name, workspace / 'Driver' / name)
+            for path in (ROOT / 'Driver/orchestrator').glob('*.py'):
+                shutil.copy2(path, workspace / 'Driver/orchestrator' / path.name)
     jar = (ROOT / "Driver" / "orchestrator" / "workflow-orchestrator.jar").resolve()
-    if not jar.is_file():
+    if (extract or fit) and not jar.is_file():
         raise FileNotFoundError("Build the Orchestrator before running evaluations")
-    with ZipFile(ROOT / "libs" / "tools-1.0-SNAPSHOT.jar") as tools_jar:
-        if "com/seeker/logging/LoggingAspect.class" not in tools_jar.namelist():
-            raise ValueError("Tools JAR is incomplete; rebuild the Orchestrator reactor")
+    if extract or fit:
+        with ZipFile(ROOT / "libs" / "tools-1.0-SNAPSHOT.jar") as tools_jar:
+            if "com/seeker/logging/LoggingAspect.class" not in tools_jar.namelist():
+                raise ValueError("Tools JAR is incomplete; rebuild the Orchestrator reactor")
     if args.prepare_only:
         print(json.dumps(prepared, indent=2))
         return
 
+    persist = args.result or ((args.full or default_full) and not args.job_id)
+    destination = ROOT / 'Data/evals/analyzer' / dataset.parent.name if persist else EVAL_ROOT / 'results'
     run_name = datetime.now().astimezone().strftime("%Y-%m-%d_%H-%M-%S")
-    result = create_result_directory(ROOT / "Data" / "evals" / "analyzer" / args.dataset.resolve().parent.name, run_name)
+    result = create_result_directory(destination, run_name)
     print(f"Evaluation results: {result}", flush=True)
-    inputs = workspace / "eval-inputs"
-    inputs.mkdir()
-    shutil.copy2(scores, inputs / "expected-scores.csv")
-    shutil.copytree(expected_facts, inputs / "expected-facts")
     logs = workspace / "Data" / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     settings = configparser.ConfigParser()
@@ -217,24 +286,43 @@ def main() -> None:
     execution.read(workspace / "Driver" / "analyzer" / "config" / "execution.ini", encoding="utf-8")
     git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True)
     status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=True)
-    manifest = {"run_id": prepared["run_id"], "source": prepared["source"], "job_ids": prepared["job_ids"],
-                "dataset_sha256": digest(args.dataset), "git_commit": git.stdout.strip(),
+    manifest = {"run_id": prepared["run_id"], "source": source, "job_ids": ids,
+                "partial_scope": bool(args.job_id) or prepared.get('partial_scope', False), "dataset_sha256": prepared['dataset_sha256'], "git_commit": git.stdout.strip(),
                 "git_status": status.stdout, "model": settings.get("proxy", "model"),
                 "reasoning_effort": settings.get("proxy", "reasoning_effort"),
                 "execution": dict(execution["job_facts"])}
     (result / "metadata.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    for command in ("job-facts", "finish-analysis"):
+    def execute(command: str, run_id: str) -> None:
         with (logs / f"{command}.stdout.log").open("w", encoding="utf-8") as stdout, \
              (logs / f"{command}.stderr.log").open("w", encoding="utf-8") as stderr:
-            subprocess.run([args.java, "-jar", str(jar), command, prepared["run_id"], prepared["source"],
-                            ",".join(prepared["job_ids"])], cwd=workspace, env=isolated_env(workspace),
+            subprocess.run([args.java, "-jar", str(jar), command, run_id, source,
+                            ",".join(ids)], cwd=workspace, env=isolated_env(workspace),
                            stdout=stdout, stderr=stderr, check=True)
-    report = build_report(manifest, inputs / "expected-scores.csv", workspace / "Data" / "jobs.sqlite", args.k)
-    facts = compare_facts(inputs / "expected-facts", workspace / "Data" / "analyzed")
-    save_report(result, report, facts)
-    save_facts_report(result, facts)
+    facts = None
+    if extract:
+        execute('job-facts', prepared['run_id'])
+        (inputs / 'metadata.json').write_text(json.dumps(prepared, indent=2), encoding='utf-8')
+        facts = compare_facts(inputs / 'expected-facts', workspace / 'Data/analyzed', [(source, job_id) for job_id in ids])
+        save_facts_report(result, facts)
+        if filters or fit:
+            missing = [job_id for job_id in ids
+                       if not (workspace / 'Data/analyzed' / source / f'{job_id}.json').is_file()]
+            if missing:
+                raise FileNotFoundError('Missing extracted facts: ' + ', '.join(missing))
+    if filters:
+        filter_results = compare_filters(workspace, source, ids, inputs / 'expected-filters.json')
+        (result / 'filter-report.json').write_text(json.dumps(filter_results, ensure_ascii=False, indent=2), encoding='utf-8')
+    if fit:
+        fit_run_id = reset_fit(workspace, source, ids)
+        manifest['fit_run_id'] = fit_run_id
+        (result / 'metadata.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+        execute('finish-analysis', fit_run_id)
+        report = build_report(manifest, inputs / 'expected-scores.csv', workspace / 'Data' / 'jobs.sqlite', args.k)
+        save_report(result, report, facts)
+    if filters:
+        append_filter_report(result, filter_results)
     print(f"Evaluation reports: {result}", flush=True)
-    if not report['complete'] or not facts['complete']:
+    if (fit and not report['complete']) or (facts is not None and not facts['complete']):
         raise SystemExit(1)
 
 

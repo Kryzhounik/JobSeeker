@@ -23,12 +23,17 @@ def location_items(value: str) -> set[str]:
             for item in re.split(r'[,/]', value) if item.strip()}
 
 
-def compare_facts(expected_root: Path, analyzed_root: Path) -> dict:
-    files = sorted(expected_root.glob('*/*.json'))
+def compare_facts(expected_root: Path, analyzed_root: Path, scope: list[tuple[str, str]] | None = None) -> dict:
+    files = ([expected_root / source / f'{job_id}.json' for source, job_id in scope]
+             if scope is not None else sorted(expected_root.glob('*/*.json')))
     if not files:
         raise ValueError(f'No expected facts found in {expected_root}')
     vacancies = []
     for path in files:
+        if not path.is_file():
+            vacancies.append({'source': path.parent.name, 'job_id': path.stem,
+                              'company': None, 'title': None, 'complete': False, 'fields': {}})
+            continue
         expected = json.loads(path.read_text(encoding='utf-8'))
         if not isinstance(expected, dict) or not expected:
             raise ValueError(f'Expected facts must be a nonempty object: {path}')

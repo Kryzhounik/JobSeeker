@@ -116,7 +116,7 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         profile = self.profile
         (profile / "Driver" / "analyzer").mkdir(parents=True)
         (profile / "resume.ini").write_text(
-            "fixture_candidate=Candidate from isolated fixture\n", encoding="utf-8"
+            "# Candidate from isolated fixture\n[languages]\nEnglish=B2\n", encoding="utf-8"
         )
         (profile / "candidate_context.txt").write_text("Confirmed fixture experience", encoding="utf-8")
         (profile / "Driver" / "analyzer" / "filter.ini").write_text(
@@ -311,15 +311,17 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
 
         result_directories = list(self.results.iterdir())
         self.assertEqual(len(result_directories), 1)
+        workspace = next((self.root / 'evaluation' / 'workspaces').iterdir())
         failed_result = result_directories[0]
         self.assertFalse((failed_result / "report.json").exists())
-        self.assertFalse((failed_result / "facts-report.json").exists())
+        self.assertTrue((failed_result / "facts-report.json").is_file())
         self.assertFalse((failed_result / "report.csv").exists())
         self.assertTrue((failed_result / "metadata.json").is_file())
-        self.assertEqual({path.name for path in failed_result.iterdir()}, {"metadata.json"})
-        self.assertTrue((self.workspace / "Data" / "jobs.sqlite").is_file())
-        self.assertTrue((self.workspace / "Data" / "logs" / "job-facts.stdout.log").is_file())
-        self.assertTrue((self.workspace / "Data" / "logs" / "finish-analysis.stderr.log").is_file())
+        self.assertEqual({path.name for path in failed_result.iterdir()},
+                         {"metadata.json", "facts-report.json", "filter-report.json"})
+        self.assertTrue((workspace / "Data" / "jobs.sqlite").is_file())
+        self.assertTrue((workspace / "Data" / "logs" / "job-facts.stdout.log").is_file())
+        self.assertTrue((workspace / "Data" / "logs" / "finish-analysis.stderr.log").is_file())
         with patch.object(run.subprocess, "run", side_effect=fake_subprocess), patch.object(
             sys, "argv", ["run.py", str(self.dataset), "--java", "fake-java"]
         ):
@@ -330,7 +332,7 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         successful_result = next(path for path in all_results if path != failed_result)
         self.assertEqual(
             {path.name for path in successful_result.iterdir()},
-            {"metadata.json", "report.csv", "report.json", "facts-report.json"},
+            {"metadata.json", "report.csv", "report.json", "facts-report.json", "filter-report.json"},
         )
         report = json.loads((successful_result / "report.json").read_text(encoding="utf-8"))
         self.assertTrue(report["complete"])
@@ -349,7 +351,8 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
         self.assertIn(["Fields compared", "3"], rows)
         self.assertIn(["Fields matching", "3"], rows)
         self.assertIn(["Fields differing", "0"], rows)
-        saved_filter = self.workspace / "Data" / "Profile" / "Driver" / "analyzer" / "filter.ini"
+        workspace = next(path for path in (self.root / 'evaluation' / 'workspaces').iterdir() if path != workspace)
+        saved_filter = workspace / "Data" / "Profile" / "Driver" / "analyzer" / "filter.ini"
         saved_filter_config = configparser.ConfigParser()
         saved_filter_config.read(saved_filter, encoding="utf-8")
         self.assertEqual(
@@ -366,15 +369,10 @@ class AnalyzerEvalRunnerTest(unittest.TestCase):
             [args[3] for args in java_commands],
             ["job-facts", "finish-analysis", "job-facts", "finish-analysis"],
         )
-        self.assertEqual(
-            [args[4:] for args in java_commands],
-            [
-                ["fixture-run", "linkedin", "test-job-1"],
-                ["fixture-run", "linkedin", "test-job-1"],
-                ["fixture-run", "linkedin", "test-job-1"],
-                ["fixture-run", "linkedin", "test-job-1"],
-            ],
-        )
+        self.assertEqual([args[5:] for args in java_commands], [["linkedin", "test-job-1"]] * 4)
+        self.assertEqual([java_commands[i][4] for i in (0, 2)], ["fixture-run"] * 2)
+        self.assertTrue(all(java_commands[i][4].startswith("eval-fit-") for i in (1, 3)))
+        self.assertNotEqual(java_commands[1][4], java_commands[3][4])
         metadata = json.loads((failed_result / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["model"], "fixture-model")
         self.assertEqual(metadata["job_ids"], ["test-job-1"])

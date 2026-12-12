@@ -19,13 +19,14 @@ def build_report(metadata: dict, scores: Path, database: Path, k: float) -> dict
     if not scope or len(scope) != len(set(scope)):
         raise ValueError('Experiment scope must be nonempty and contain unique identities')
     references = {}
-    with scores.open(encoding='utf-8', newline='') as file:
-        for row in csv.DictReader(file):
-            key = (row['source'], row['job_id'])
-            low, high = float(row['minimum_percent']), float(row['maximum_percent'])
-            if key in references or not math.isfinite(low) or low != high or not 0 <= low <= 100:
-                raise ValueError(f'Invalid or non-point reference score: {key}')
-            references[key] = low
+    if scores.is_file():
+        with scores.open(encoding='utf-8', newline='') as file:
+            for row in csv.DictReader(file):
+                key = (row['source'], row['job_id'])
+                low, high = float(row['minimum_percent']), float(row['maximum_percent'])
+                if key in references or not math.isfinite(low) or low != high or not 0 <= low <= 100:
+                    raise ValueError(f'Invalid or non-point reference score: {key}')
+                references[key] = low
     database = database.resolve(strict=True)
     with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as connection:
         actuals = {(source, job_id): (status, score, company, title)
@@ -49,8 +50,8 @@ def build_report(metadata: dict, scores: Path, database: Path, k: float) -> dict
                           'actual': actual, 'status': status, 'error': error,
                           'asymmetric_loss': (k if error < 0 else 1) * error ** 2
                           if error is not None else None})
-    extra_references = [{'source': source, 'job_id': job_id}
-                        for source, job_id in sorted(references.keys() - set(scope))]
+    extra_references = [] if metadata.get('partial_scope') else [
+        {'source': source, 'job_id': job_id} for source, job_id in sorted(references.keys() - set(scope))]
     complete = not extra_references and all(row['error'] is not None for row in vacancies)
     metrics = {'asymmetric_mse': None, 'mse': None, 'bias': None}
     if complete:
@@ -110,6 +111,22 @@ def save_report(result_dir: Path, report: dict, facts: dict | None = None) -> No
                                  json.dumps(actual, ensure_ascii=False), field['present'], field['match']))
 
 
+def append_filter_report(result: Path, report: dict) -> None:
+    path = result / 'report.csv'
+    with path.open('a' if path.exists() else 'w', encoding='utf-8', newline='') as file:
+        writer = csv.writer(file)
+        writer.writerow([])
+        writer.writerow(('Filter comparison', 'complete', report['complete']))
+        writer.writerow(('source', 'job_id', 'filter', 'expected_passed', 'expected_reason_code',
+                         'actual_passed', 'actual_reason_code', 'reason', 'match'))
+        for row in report['results']:
+            expected = row.get('expected') or {}
+            actual = row['actual']
+            writer.writerow((row['source'], row['job_id'], row['filter'], expected.get('passed'),
+                             expected.get('reason_code'), actual['passed'], actual['reason_code'],
+                             actual['reason'], row['match']))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('result_dir', type=Path, help='Saved evaluation result directory')
@@ -119,6 +136,9 @@ def main() -> None:
     facts_path = args.result_dir / 'facts-report.json'
     facts = json.loads(facts_path.read_text(encoding='utf-8')) if facts_path.is_file() else None
     save_report(args.result_dir, report, facts)
+    filters_path = args.result_dir / 'filter-report.json'
+    if filters_path.is_file():
+        append_filter_report(args.result_dir, json.loads(filters_path.read_text(encoding='utf-8')))
     print(json.dumps(report, ensure_ascii=False, indent=2))
     if not report['complete']:
         raise SystemExit(1)

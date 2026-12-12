@@ -1,16 +1,13 @@
 # Analyzer evaluation runner
 
-This manually invoked runner seeds a fresh isolated database and runs the existing
-Orchestrator `job-facts` and `finish-analysis` operations. The latter includes
-candidate fit, interest and database save. Calls use
-the configured real Codex model and consume tokens. The title relevance filter
-and browser collection are not run.
+This runner evaluates extraction, scripted filters and Candidate Fit on an
+isolated dataset. Extraction and Candidate Fit use the configured model and
+consume tokens. The title relevance filter and browser collection are not run.
 
-The evaluation is intended to measure extraction followed by semantic Candidate
-Fit scoring with the scripted hard filters disabled: human languages, remote
-location, relocation and core programming languages. Extraction of individual
-location and language facts can be assessed separately using the workspace database
-and analyzed JSON before the next run resets the workspace.
+The semantic Candidate Fit stage runs with scripted hard filters disabled.
+The filter stage tests languages, technologies, remote and relocation separately,
+regardless of those switches. Each result includes its reason and comparison with
+the available expected filter outcome.
 See [evaluation issues](ISSUES.md) for discrepancies found in the first run.
 
 The runner disables those filters in the workspace's dataset-profile copy; it does not
@@ -67,22 +64,37 @@ From the repository root, run the analyzer and calculate its report:
 python Driver/analyzer/evals/run.py Driver/analyzer/evals/datasets/linkedin-27/dataset.sql
 ```
 
-This runs the real model and then writes a combined `report.csv` with Candidate
-Fit details, fact statistics and differences. `report.json` and
-`facts-report.json` retain the detailed machine-readable results. Use `--k` to select the
+With no stage flags, this runs all stages and saves a combined `report.csv`.
+The JSON reports retain details for each stage. Use `--k` to select the
 underestimation penalty (default: 3).
 The dataset must have `Profile/`, `expected-scores.csv` and `expected-facts/`
 beside `dataset.sql`. Missing candidate fixture files are an error; the runner
 never falls back to a production profile.
 
-Java must be on `PATH`, or select it with `--java <path>`. Preparation resets
-`tmp/analyzer-evals/workspace`, copies the deployed Python code, prompts and
-dataset profile, overrides the database and raw paths, and checks Python
-module and profile resolution before running either command. Each real run
-gets a new directory under `Data/evals/analyzer/<dataset>/`, named by local date
-and time, for example `2026-11-28_14-30-00`. It contains `metadata.json`,
-`report.csv`, `report.json` and `facts-report.json`. The temporary workspace
-contains intermediate files and logs and is reset by the next run.
+Stages can also be selected and combined:
+
+```powershell
+$runner = (Resolve-Path Driver/analyzer/evals/run.py).Path
+python Driver/analyzer/evals/run.py -extract -filter -id 4490301710
+Set-Location <printed-workspace-path>
+python $runner -filter
+python $runner -fit -result -id 4490301710
+```
+
+`-extract` creates and prints a new workspace under
+`tmp/analyzer-evals/workspaces/<date-time>/`. It keeps the workspaces of previous
+extractions. Run standalone `-filter` and `-fit` from the chosen workspace; they
+reuse its extracted JSON, test database, profile and expectations. `-id` selects one dataset
+vacancy. Stages run in the order extract, filter, fit. Without `-id`, later
+stages use the scope of the previous extraction. Filter expectations are in
+`expected-filters.json`; absent expectations are reported as incomplete.
+
+The default full run and `-full` save full-dataset reports under
+`Data/evals/analyzer/<dataset>/<date-time>/`. Other runs save reports under
+`tmp/analyzer-evals/results/`; `-result` explicitly saves them under `Data/`,
+including runs for one vacancy. Each run
+gets its own report directory. The workspace holds intermediate files and logs.
+Java must be on `PATH`, or select it with `--java <path>`.
 
 Real model calls require network access from the runner and its child Codex CLI
 processes. When launching from a Codex session with restricted network access,
@@ -93,8 +105,7 @@ change those settings merely to grant the launcher network access.
 
 Use `--prepare-only` to check a seed and environment without creating a result
 directory or invoking Java/the model.
-The caller is responsible for ensuring no other evaluation is using the shared
-workspace when starting a run.
+Do not run multiple commands simultaneously in the same workspace.
 
 ## Optional: recalculate a report
 

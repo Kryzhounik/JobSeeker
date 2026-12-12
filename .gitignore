@@ -12,6 +12,7 @@
 !/Data/evals/analyzer/*/*/report.csv
 !/Data/evals/analyzer/*/*/report.json
 !/Data/evals/analyzer/*/*/facts-report.json
+!/Data/evals/analyzer/*/*/filter-report.json
 
 # Java collector build artifacts
 **/target/
