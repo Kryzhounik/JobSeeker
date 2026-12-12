@@ -13,6 +13,8 @@
 !/Data/evals/analyzer/*/*/report.json
 !/Data/evals/analyzer/*/*/facts-report.json
 !/Data/evals/analyzer/*/*/filter-report.json
+!/Data/evals/analyzer/*/*/extract-prompt.md
+!/Data/evals/analyzer/*/*/fit-prompt.md
 
 # Java collector build artifacts
 **/target/

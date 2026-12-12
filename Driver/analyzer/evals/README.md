@@ -94,6 +94,18 @@ vacancy. Stages run in the order extract, filter, fit. Without `-id`, later
 stages use the scope of the previous extraction. Filter expectations are in
 `expected-filters.json`; absent expectations are reported as incomplete.
 
+Use `--extract-prompt <file>` and `--fit-prompt <file>` to test alternative
+prompts without modifying the application's prompts. Either option can be used
+independently, including with a full run:
+
+```powershell
+python Driver/analyzer/evals/run.py -full --extract-prompt path/to/extract.md --fit-prompt path/to/fit.md
+```
+
+An individual `-fit` can use `--fit-prompt` from the selected workspace; paths
+are resolved relative to the current directory. Saved results in `Data/` include
+the supplied prompts as `extract-prompt.md` and `fit-prompt.md`.
+
 The default full run and `-full` save full-dataset reports under
 `Data/evals/analyzer/<dataset>/<date-time>/`. Other runs save reports under
 `tmp/analyzer-evals/results/`; `-result` explicitly saves them under `Data/`,

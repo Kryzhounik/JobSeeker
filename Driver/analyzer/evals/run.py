@@ -204,9 +204,17 @@ def main() -> None:
     parser.add_argument('-full', action='store_true')
     parser.add_argument('-id', dest='job_id')
     parser.add_argument('-result', action='store_true')
+    parser.add_argument('--extract-prompt', type=Path)
+    parser.add_argument('--fit-prompt', type=Path)
     args = parser.parse_args()
     if not math.isfinite(args.k) or args.k <= 0:
         parser.error("--k must be a positive finite number")
+    prompts = {}
+    for name, path in (('extract', args.extract_prompt), ('fit', args.fit_prompt)):
+        if path is not None:
+            content = path.read_bytes()
+            content.decode('utf-8')
+            prompts[name] = content
     default_full = not (args.extract or args.filter or args.fit or args.full)
     extract = args.extract or args.full or default_full or args.prepare_only
     filters = args.filter or args.full or default_full
@@ -262,6 +270,10 @@ def main() -> None:
                 copy_tree(ROOT / 'Driver' / name, workspace / 'Driver' / name)
             for path in (ROOT / 'Driver/orchestrator').glob('*.py'):
                 shutil.copy2(path, workspace / 'Driver/orchestrator' / path.name)
+    for name, relative in (('extract', 'Driver/analyzer/job_facts/extract.md'),
+                           ('fit', 'Driver/analyzer/candidate_fit/evaluate.md')):
+        if name in prompts:
+            (workspace / relative).write_bytes(prompts[name])
     jar = (ROOT / "Driver" / "orchestrator" / "workflow-orchestrator.jar").resolve()
     if (extract or fit) and not jar.is_file():
         raise FileNotFoundError("Build the Orchestrator before running evaluations")
@@ -278,6 +290,9 @@ def main() -> None:
     run_name = datetime.now().astimezone().strftime("%Y-%m-%d_%H-%M-%S")
     result = create_result_directory(destination, run_name)
     print(f"Evaluation results: {result}", flush=True)
+    if persist:
+        for name, content in prompts.items():
+            (result / f'{name}-prompt.md').write_bytes(content)
     logs = workspace / "Data" / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     settings = configparser.ConfigParser()

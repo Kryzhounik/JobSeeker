@@ -181,7 +181,7 @@ class AnalyzerEvalRunnerModesTest(unittest.TestCase):
         self.addCleanup(setattr, run, "EVAL_ROOT", self.old_eval_root)
 
     def invoke(self, flags: list[str], events: list[str], *, seed_evaluation_inputs: bool = True,
-               cwd: Path | None = None):
+               cwd: Path | None = None, result_complete: bool = True):
         completed = []
         self.filter_scopes = []
         self.filter_workspaces = []
@@ -212,6 +212,14 @@ class AnalyzerEvalRunnerModesTest(unittest.TestCase):
                 "[proxy]\nmodel=fixture\nreasoning_effort=low\n", encoding="utf-8")
             (workspace / "Driver" / "analyzer" / "config" / "execution.ini").write_text(
                 "[job_facts]\nworkers=1\n", encoding="utf-8")
+            (workspace / "Driver" / "analyzer" / "job_facts").mkdir(parents=True, exist_ok=True)
+            (workspace / "Driver" / "analyzer" / "candidate_fit").mkdir(parents=True, exist_ok=True)
+            (workspace / "Driver" / "analyzer" / "job_facts" / "extract.md").write_text(
+                "default extract", encoding="utf-8"
+            )
+            (workspace / "Driver" / "analyzer" / "candidate_fit" / "evaluate.md").write_text(
+                "default fit", encoding="utf-8"
+            )
             (workspace / "Data" / "Profile" / "Driver" / "analyzer").mkdir(parents=True)
             (workspace / "Data" / "Profile" / "resume.ini").write_text("[languages]\nEnglish=C2\n")
             (workspace / "Data" / "Profile" / "Driver" / "analyzer" / "filter.ini").write_text(
@@ -239,11 +247,11 @@ class AnalyzerEvalRunnerModesTest(unittest.TestCase):
         self.command_cwds = []
         with patch.object(run, "prepare", side_effect=fake_prepare), patch.object(
             run.subprocess, "run", side_effect=fake_subprocess
-        ), patch.object(run, "compare_facts", side_effect=lambda _expected, _analyzed, scope: self.facts_scopes.append(scope) or {"complete": True}), patch.object(
+        ), patch.object(run, "compare_facts", side_effect=lambda _expected, _analyzed, scope: self.facts_scopes.append(scope) or {"complete": result_complete}), patch.object(
             run, "save_facts_report"
         ), patch.object(run, "compare_filters", side_effect=lambda workspace, _source, ids, _expected: events.append("filter") or self.filter_workspaces.append(workspace) or self.filter_scopes.append(ids) or {"complete": True, "results": []}), patch.object(
             run, "reset_fit", return_value="fresh-fit-run"
-        ), patch.object(run, "build_report", side_effect=lambda manifest, *_args: self.fit_scopes.append(manifest["job_ids"]) or {"complete": True}), patch.object(
+        ), patch.object(run, "build_report", side_effect=lambda manifest, *_args: self.fit_scopes.append(manifest["job_ids"]) or {"complete": result_complete}), patch.object(
             run, "save_report"
         ), patch.object(run.Path, "cwd", return_value=cwd or self.workspace), patch.object(
             sys, "argv", ["run.py", str(self.dataset), *flags]
@@ -338,6 +346,100 @@ class AnalyzerEvalRunnerModesTest(unittest.TestCase):
 
         self.assertEqual(events, ["extract", "filter", "fit"])
         self.assertTrue(any((self.project / "Data" / "evals" / "analyzer" / "inputs").iterdir()))
+
+    def _prompt(self, name: str, contents: str) -> Path:
+        path = self.root / name
+        path.write_text(contents, encoding="utf-8")
+        return path
+
+    def _data_results(self) -> list[Path]:
+        results = self.project / "Data" / "evals" / "analyzer" / "inputs"
+        return list(results.iterdir()) if results.exists() else []
+
+    def test_prompt_options_are_optional(self) -> None:
+        events: list[str] = []
+
+        self.invoke(["-full"], events)
+
+        self.assertEqual(events, ["extract", "filter", "fit"])
+        results = self._data_results()
+        self.assertEqual(len(results), 1)
+        self.assertFalse((results[0] / "extract-prompt.md").exists())
+        self.assertFalse((results[0] / "fit-prompt.md").exists())
+
+    def test_prompt_options_replace_only_their_own_workspace_prompt(self) -> None:
+        extract_prompt = self._prompt("custom-extract.md", "custom extraction instructions\n")
+        fit_prompt = self._prompt("custom-fit.md", "custom fit instructions\n")
+        events: list[str] = []
+
+        self.invoke(["-extract", "--extract-prompt", str(extract_prompt)], events)
+        workspace = self.extracted_workspaces[-1]
+        self.assertEqual(
+            (workspace / "Driver" / "analyzer" / "job_facts" / "extract.md").read_text(encoding="utf-8"),
+            "custom extraction instructions\n",
+        )
+        self.assertEqual(
+            (workspace / "Driver" / "analyzer" / "candidate_fit" / "evaluate.md").read_text(encoding="utf-8"),
+            "default fit",
+        )
+
+        self.invoke(["-fit", "--fit-prompt", str(fit_prompt)], events, cwd=workspace)
+        self.assertEqual(
+            (workspace / "Driver" / "analyzer" / "candidate_fit" / "evaluate.md").read_text(encoding="utf-8"),
+            "custom fit instructions\n",
+        )
+
+    def test_full_run_replaces_both_prompts_independent_of_option_order(self) -> None:
+        extract_prompt = self._prompt("full-extract.md", "extract variant\n")
+        fit_prompt = self._prompt("full-fit.md", "fit variant\n")
+        for options in (
+            ["--extract-prompt", str(extract_prompt), "--fit-prompt", str(fit_prompt)],
+            ["--fit-prompt", str(fit_prompt), "--extract-prompt", str(extract_prompt)],
+        ):
+            with self.subTest(options=options):
+                events: list[str] = []
+                self.invoke(["-full", *options], events)
+                self.assertEqual(events, ["extract", "filter", "fit"])
+                result = self._data_results()[-1]
+                self.assertEqual((result / "extract-prompt.md").read_text(encoding="utf-8"), "extract variant\n")
+                self.assertEqual((result / "fit-prompt.md").read_text(encoding="utf-8"), "fit variant\n")
+
+    def test_separate_fit_after_workspace_update_saves_the_fit_prompt_used(self) -> None:
+        events: list[str] = []
+        self.invoke(["-extract"], events)
+        workspace = self.extracted_workspaces[-1]
+        updated_prompt = self._prompt("updated-fit.md", "updated fit prompt\n")
+
+        self.invoke(["-fit", "--fit-prompt", str(updated_prompt), "-result"], events, cwd=workspace)
+
+        result = next((self.project / "Data" / "evals" / "analyzer" / "inputs").iterdir())
+        self.assertEqual((result / "fit-prompt.md").read_text(encoding="utf-8"), "updated fit prompt\n")
+
+    def test_incomplete_result_keeps_exact_prompt_copies(self) -> None:
+        extract_prompt = self._prompt("incomplete-extract.md", "exact extract\r\ntext")
+        fit_prompt = self._prompt("incomplete-fit.md", "exact fit\r\ntext")
+        events: list[str] = []
+        with self.assertRaises(SystemExit):
+            self.invoke(
+                ["-full", "--extract-prompt", str(extract_prompt), "--fit-prompt", str(fit_prompt)],
+                events,
+                result_complete=False,
+            )
+
+        results = self._data_results()
+        self.assertEqual(len(results), 1)
+        self.assertEqual((results[0] / "extract-prompt.md").read_bytes(), extract_prompt.read_bytes())
+        self.assertEqual((results[0] / "fit-prompt.md").read_bytes(), fit_prompt.read_bytes())
+
+    def test_unreadable_prompt_fails_before_model_command(self) -> None:
+        events: list[str] = []
+        missing_prompt = self.root / "missing-prompt.md"
+
+        with self.assertRaises((FileNotFoundError, ValueError)):
+            self.invoke(["-extract", "--extract-prompt", str(missing_prompt)], events)
+
+        self.assertEqual(events, [])
+        self.assertFalse(self._data_results())
 
     def test_repeated_fit_clears_old_score_and_uses_fresh_session(self) -> None:
         database = self.workspace / "Data" / "jobs.sqlite"
