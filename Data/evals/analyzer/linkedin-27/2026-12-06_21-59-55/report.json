@@ -1,0 +1,287 @@
+{
+  "complete": true,
+  "underestimation_penalty": 3.0,
+  "metrics": {
+    "asymmetric_mse": 759.56,
+    "mse": 259.4,
+    "bias": -11.72
+  },
+  "vacancies": [
+    {
+      "source": "linkedin",
+      "job_id": "4490395096",
+      "company": "R Systems",
+      "title": "Senior Java Backend Engineer",
+      "expected": 95.0,
+      "actual": 92,
+      "status": "SAVED",
+      "error": -3.0,
+      "asymmetric_loss": 27.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489849990",
+      "company": "EPAM Systems",
+      "title": "Senior AI-Native Software Engineer",
+      "expected": 80.0,
+      "actual": 49,
+      "status": "SAVED",
+      "error": -31.0,
+      "asymmetric_loss": 2883.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491297601",
+      "company": "Wix",
+      "title": "xEngineer (Backend Core)",
+      "expected": 80.0,
+      "actual": 63,
+      "status": "SAVED",
+      "error": -17.0,
+      "asymmetric_loss": 867.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491795907",
+      "company": "ALLSTARSIT",
+      "title": "Java Software Engineer",
+      "expected": 85.0,
+      "actual": 74,
+      "status": "SAVED",
+      "error": -11.0,
+      "asymmetric_loss": 363.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489722492",
+      "company": "maib",
+      "title": "Head of Integrations",
+      "expected": 70.0,
+      "actual": 57,
+      "status": "SAVED",
+      "error": -13.0,
+      "asymmetric_loss": 507.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490301710",
+      "company": "Cast AI",
+      "title": "Senior Software Engineer | AI Agents & Cloud Platform (Cast Pilot team)",
+      "expected": 55.0,
+      "actual": 28,
+      "status": "SAVED",
+      "error": -27.0,
+      "asymmetric_loss": 2187.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489937521",
+      "company": "JiBe ERP",
+      "title": "Senior Agentic AI Builder",
+      "expected": 50.0,
+      "actual": 28,
+      "status": "SAVED",
+      "error": -22.0,
+      "asymmetric_loss": 1452.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489855612",
+      "company": "EPAM Systems",
+      "title": "AI Native Engineer",
+      "expected": 75.0,
+      "actual": 39,
+      "status": "SAVED",
+      "error": -36.0,
+      "asymmetric_loss": 3888.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483227272",
+      "company": "GlobalLogic",
+      "title": "Senior Java Developer – NNI – AEM & Digital Experience Platforms IRC307125",
+      "expected": 70.0,
+      "actual": 71,
+      "status": "SAVED",
+      "error": 1.0,
+      "asymmetric_loss": 1.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491778642",
+      "company": "Relativity",
+      "title": "Software Engineer",
+      "expected": 85.0,
+      "actual": 85,
+      "status": "SAVED",
+      "error": 0.0,
+      "asymmetric_loss": 0.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489100157",
+      "company": "Ajaib",
+      "title": "Senior Backend Engineer II - Platform",
+      "expected": 75.0,
+      "actual": 60,
+      "status": "SAVED",
+      "error": -15.0,
+      "asymmetric_loss": 675.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489588677",
+      "company": "DraftKings Inc.",
+      "title": "Senior Backend Engineer",
+      "expected": 80.0,
+      "actual": 62,
+      "status": "SAVED",
+      "error": -18.0,
+      "asymmetric_loss": 972.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4476025881",
+      "company": "Camunda",
+      "title": "Senior Software Engineer, Backend - Data Streaming",
+      "expected": 45.0,
+      "actual": 28,
+      "status": "SAVED",
+      "error": -17.0,
+      "asymmetric_loss": 867.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491694908",
+      "company": "Exxeta",
+      "title": "Java Backend Engineer (all genders)",
+      "expected": 80.0,
+      "actual": 72,
+      "status": "SAVED",
+      "error": -8.0,
+      "asymmetric_loss": 192.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494161348",
+      "company": "Spotware Systems",
+      "title": "Senior AI-First Backend Engineer",
+      "expected": 80.0,
+      "actual": 60,
+      "status": "SAVED",
+      "error": -20.0,
+      "asymmetric_loss": 1200.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494772865",
+      "company": "Patrianna",
+      "title": "Senior Java Engineer",
+      "expected": 95.0,
+      "actual": 87,
+      "status": "SAVED",
+      "error": -8.0,
+      "asymmetric_loss": 192.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4292930392",
+      "company": "Gecko Dynamics",
+      "title": "Senior Java Developer",
+      "expected": 85.0,
+      "actual": 82,
+      "status": "SAVED",
+      "error": -3.0,
+      "asymmetric_loss": 27.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4429451670",
+      "company": "Miratech",
+      "title": "Senior Java Developer",
+      "expected": 70.0,
+      "actual": 67,
+      "status": "SAVED",
+      "error": -3.0,
+      "asymmetric_loss": 27.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4482011832",
+      "company": "Alignerr",
+      "title": "Senior Software Engineer (AI Infrastructure)",
+      "expected": 85.0,
+      "actual": 73,
+      "status": "SAVED",
+      "error": -12.0,
+      "asymmetric_loss": 432.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483298612",
+      "company": "Binance",
+      "title": "Backend Java Engineer - Kazakhstan/Russian speaker（6 Month Contract）",
+      "expected": 80.0,
+      "actual": 63,
+      "status": "SAVED",
+      "error": -17.0,
+      "asymmetric_loss": 867.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483522343",
+      "company": "Alignerr",
+      "title": "Software Engineer — AI Code Ranking",
+      "expected": 90.0,
+      "actual": 76,
+      "status": "SAVED",
+      "error": -14.0,
+      "asymmetric_loss": 588.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484449338",
+      "company": "Solveva",
+      "title": "Senior Backend Engineer, Agentic Development",
+      "expected": 90.0,
+      "actual": 81,
+      "status": "SAVED",
+      "error": -9.0,
+      "asymmetric_loss": 243.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484474955",
+      "company": "ITSG Global",
+      "title": "Senior Java Developer",
+      "expected": 70.0,
+      "actual": 76,
+      "status": "SAVED",
+      "error": 6.0,
+      "asymmetric_loss": 36.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4486442166",
+      "company": "Emerging Travel Group",
+      "title": "Middle Backend Developer (Java/Kotlin)",
+      "expected": 65.0,
+      "actual": 79,
+      "status": "SAVED",
+      "error": 14.0,
+      "asymmetric_loss": 196.0
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4487731338",
+      "company": "Innovecs",
+      "title": "Senior Back-End Engineer (Java, AI-Native)",
+      "expected": 75.0,
+      "actual": 65,
+      "status": "SAVED",
+      "error": -10.0,
+      "asymmetric_loss": 300.0
+    }
+  ],
+  "extra_references": []
+}

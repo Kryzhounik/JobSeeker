@@ -1,0 +1,1022 @@
+{
+  "complete": true,
+  "matched_fields": 105,
+  "total_fields": 106,
+  "vacancies": [
+    {
+      "source": "linkedin",
+      "job_id": "4292930392",
+      "company": "Gecko Dynamics",
+      "title": "Senior Java Developer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Poland",
+          "actual": "Poland",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4429451670",
+      "company": "Miratech",
+      "title": "Senior Java Developer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "worldwide",
+          "actual": "worldwide",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "unknown",
+          "actual": "unknown",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "Ability to communicate confidently in English"
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4476025881",
+      "company": "Camunda",
+      "title": "Senior Software Engineer, Backend - Data Streaming",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "worldwide",
+          "actual": "worldwide",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4482011832",
+      "company": "Alignerr",
+      "title": "Senior Software Engineer (AI Infrastructure)",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "worldwide",
+          "actual": "worldwide",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483227272",
+      "company": "GlobalLogic",
+      "title": "Senior Java Developer – NNI – AEM & Digital Experience Platforms IRC307125",
+      "complete": true,
+      "fields": {
+        "location": {
+          "expected": "Lviv, Lviv, Ukraine",
+          "actual": "Lviv, Ukraine",
+          "present": true,
+          "match": true
+        },
+        "remote_type": {
+          "expected": "office",
+          "actual": "office",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "",
+          "actual": "",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "unknown",
+          "present": true,
+          "match": false
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483298612",
+      "company": "Binance",
+      "title": "Backend Java Engineer - Kazakhstan/Russian speaker (6 Month Contract)",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Kazakhstan",
+          "actual": "Kazakhstan",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B1",
+              "level_rank": 3
+            },
+            {
+              "name": "Kazakh / Russian",
+              "level": "B1",
+              "level_rank": 3
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B1",
+              "level_rank": 3,
+              "raw_value": "Ability to speak in English and Kazakhstan/Russian language is required to coordinate with external Kazakhstan business partners and stakeholders."
+            },
+            {
+              "name": "Kazakh / Russian",
+              "level": "B1",
+              "level_rank": 3,
+              "raw_value": "Must be able to speak Kazakh or Russian language to liaise and collaborate efficiently with Kazakhstan external stakeholders i.e. Banking parties, Government relations."
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483522343",
+      "company": "Alignerr",
+      "title": "Software Engineer — AI Code Ranking",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Poland",
+          "actual": "Poland",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "Clear, concise written communicator who can explain technical decisions effectively in English"
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484449338",
+      "company": "Solveva",
+      "title": "Senior Backend Engineer, Agentic Development",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Georgia",
+          "actual": "Georgia",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "English proficiency (minimum B2 level)."
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484474955",
+      "company": "ITSG Global",
+      "title": "Senior Java Developer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Poland",
+          "actual": "Poland",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "Znajomość języka angielskiego pozwalająca na swobodną komunikację z zespołem."
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4486442166",
+      "company": "Emerging Travel Group",
+      "title": "Middle Backend Developer (Java/Kotlin)",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Georgia",
+          "actual": "Georgia",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4487731338",
+      "company": "Innovecs",
+      "title": "Senior Back-End Engineer (Java, AI-Native)",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Ukraine",
+          "actual": "Ukraine",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489100157",
+      "company": "Ajaib",
+      "title": "Senior Backend Engineer II - Platform",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "worldwide",
+          "actual": "worldwide",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489588677",
+      "company": "DraftKings Inc.",
+      "title": "Senior Backend Engineer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Ukraine",
+          "actual": "Ukraine",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489722492",
+      "company": "maib",
+      "title": "Head of Integrations",
+      "complete": true,
+      "fields": {
+        "location": {
+          "expected": "Chișinău, Moldova",
+          "actual": "Chișinău, Moldova",
+          "present": true,
+          "match": true
+        },
+        "remote_type": {
+          "expected": "hybrid",
+          "actual": "hybrid",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "",
+          "actual": "",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489849990",
+      "company": "EPAM Systems",
+      "title": "Senior AI-Native Software Engineer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Ukraine",
+          "actual": "Ukraine",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "unknown",
+          "actual": "unknown",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "English B2+"
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489855612",
+      "company": "EPAM Systems",
+      "title": "AI Native Engineer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Ukraine",
+          "actual": "Ukraine",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "unknown",
+          "actual": "unknown",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "English level B2+"
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489937521",
+      "company": "JiBe ERP",
+      "title": "Senior Agentic AI Builder",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Ukraine",
+          "actual": "Ukraine",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490301710",
+      "company": "Cast AI",
+      "title": "Senior Software Engineer | AI Agents & Cloud Platform (Cast Pilot team)",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Moldova / Bulgaria / Croatia / Estonia / Greece / Hungary / Latvia / Lithuania / Poland / Romania / Slovakia / Cyprus / Malta / Finland / Sweden / Ireland / North Macedonia / Montenegro / Slovenia / Ukraine",
+          "actual": "Moldova / Bulgaria / Croatia / Estonia / Greece / Hungary / Latvia / Lithuania / Poland / Romania / Slovakia / Cyprus / Malta / Finland / Sweden / Ireland / North Macedonia / Montenegro / Slovenia / Ukraine",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "Strong English skills, both verbal and written."
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490395096",
+      "company": "R Systems",
+      "title": "Senior Java Backend Engineer",
+      "complete": true,
+      "fields": {
+        "location": {
+          "expected": "Moldova",
+          "actual": "Moldova",
+          "present": true,
+          "match": true
+        },
+        "remote_type": {
+          "expected": "hybrid",
+          "actual": "hybrid",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "",
+          "actual": "",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491297601",
+      "company": "Wix",
+      "title": "xEngineer (Backend Core)",
+      "complete": true,
+      "fields": {
+        "location": {
+          "expected": "Kyiv, Ukraine",
+          "actual": "Kyiv, Ukraine",
+          "present": true,
+          "match": true
+        },
+        "remote_type": {
+          "expected": "hybrid",
+          "actual": "hybrid",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "",
+          "actual": "",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491694908",
+      "company": "Exxeta",
+      "title": "Java Backend Engineer (all genders)",
+      "complete": true,
+      "fields": {
+        "location": {
+          "expected": "Tbilisi, Georgia",
+          "actual": "Tbilisi, Georgia",
+          "present": true,
+          "match": true
+        },
+        "remote_type": {
+          "expected": "hybrid",
+          "actual": "hybrid",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "",
+          "actual": "",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "You have very good knowledge in both written and spoken English (B2 level or higher)."
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491778642",
+      "company": "Relativity",
+      "title": "Software Engineer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Georgia",
+          "actual": "Georgia",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491795907",
+      "company": "ALLSTARSIT",
+      "title": "Java Software Engineer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Ukraine",
+          "actual": "Ukraine",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "Upper-Intermediate English or higher"
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494161348",
+      "company": "Spotware Systems",
+      "title": "Senior AI-First Backend Engineer",
+      "complete": true,
+      "fields": {
+        "location": {
+          "expected": "Limassol, Limassol, Cyprus",
+          "actual": "Limassol, Cyprus",
+          "present": true,
+          "match": true
+        },
+        "remote_type": {
+          "expected": "office",
+          "actual": "office",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "",
+          "actual": "",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "Cyprus",
+          "actual": "Cyprus",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [],
+          "actual": [],
+          "present": true,
+          "match": true
+        }
+      }
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494772865",
+      "company": "Patrianna",
+      "title": "Senior Java Engineer",
+      "complete": true,
+      "fields": {
+        "remote_type": {
+          "expected": "remote",
+          "actual": "remote",
+          "present": true,
+          "match": true
+        },
+        "remote_scope": {
+          "expected": "Ukraine",
+          "actual": "Ukraine",
+          "present": true,
+          "match": true
+        },
+        "relocation": {
+          "expected": "NO",
+          "actual": "NO",
+          "present": true,
+          "match": true
+        },
+        "languages": {
+          "expected": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4
+            }
+          ],
+          "actual": [
+            {
+              "name": "English",
+              "level": "B2",
+              "level_rank": 4,
+              "raw_value": "Upper-intermediate or higher level of English"
+            }
+          ],
+          "present": true,
+          "match": true
+        }
+      }
+    }
+  ]
+}
