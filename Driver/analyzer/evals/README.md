@@ -58,6 +58,11 @@ vacancies.
 
 ## Run the evaluation
 
+`-extract`, `-fit` and full runs invoke Codex CLI and require network access.
+From a network-restricted Codex session, launch them outside the session sandbox
+using the normal approval mechanism. Otherwise the CLI may hang while retrying
+connections. `-filter` alone does not call the model or require network access.
+
 From the repository root, run the analyzer and calculate its report:
 
 ```powershell
@@ -95,13 +100,6 @@ The default full run and `-full` save full-dataset reports under
 including runs for one vacancy. Each run
 gets its own report directory. The workspace holds intermediate files and logs.
 Java must be on `PATH`, or select it with `--java <path>`.
-
-Real model calls require network access from the runner and its child Codex CLI
-processes. When launching from a Codex session with restricted network access,
-run the evaluation outside that session's sandbox using the normal approval
-mechanism. Otherwise Codex CLI may wait while retrying failed connections.
-This is separate from the Codex Proxy's own model and sandbox settings; do not
-change those settings merely to grant the launcher network access.
 
 Use `--prepare-only` to check a seed and environment without creating a result
 directory or invoking Java/the model.
