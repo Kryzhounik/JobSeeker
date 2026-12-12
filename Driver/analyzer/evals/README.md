@@ -141,10 +141,10 @@ python Driver/analyzer/evals/facts_report.py --expected path/to/expected-facts -
 
 Only fields in each expected JSON are compared. Language entries are compared
 without regard to order and without extra fields such as `raw_value`.
-For `location`, all expected comma- or slash-separated components must occur in
-the actual value. Case, whitespace, order and duplicates are ignored; additional
-components are allowed. Multiword names remain whole components. Other values,
-including `remote_scope`, are compared exactly.
+For `location` and `remote_scope`, geographic components are separated by comma,
+slash, semicolon, pipe, `and` or `or`. Case, whitespace, order and duplicates
+are ignored. `location` allows extra actual components; `remote_scope` requires
+the same components. Other values are compared exactly.
 An expected value of `"*"` excludes that field
 from comparison, completeness checks and matching/compared field counts.
 A missing analyzed file or a non-ignored field is reported as incomplete.

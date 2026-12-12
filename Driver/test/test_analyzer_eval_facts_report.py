@@ -152,6 +152,9 @@ class AnalyzerEvalFactsReportTest(unittest.TestCase):
             ("Limassol, Limassol, Cyprus", "Limassol, Cyprus", True),
             ("Lviv, Ukraine", " UKRAINE / lviv / Poland ", True),
             ("New York, United States", "United   States / New York", True),
+            ("Lviv and Ukraine", "Ukraine or Lviv", True),
+            ("Lviv; Ukraine", "Ukraine | Lviv", True),
+            ("Lviv, Ukraine", "Lviv and Poland", False),
             ("Lviv, Ukraine", "Lviv", False),
             ("Lviv, Ukraine", "Lviv, Poland", False),
             ("United States", "United Kingdom", False),
@@ -167,16 +170,36 @@ class AnalyzerEvalFactsReportTest(unittest.TestCase):
                 self.assertEqual(report["total_fields"], 1)
                 self.assertEqual(report["matched_fields"], int(matches))
 
+    def test_remote_scope_compares_normalized_sets(self) -> None:
+        scenarios = (
+            ("Poland / Germany", "GERMANY; Poland", True),
+            ("Poland and Germany", "Germany or Poland", True),
+            ("Poland; Germany | Czechia", "CZECHIA / Poland and Germany", True),
+            ("Poland / Germany", "Poland / Germany / Czechia", False),
+            ("Poland / Germany", "Poland", False),
+            ("", "", True),
+            ("unknown / Poland", "POLAND and UNKNOWN", True),
+            ("unknown / Poland", "Poland", False),
+        )
+        for expected, actual, matches in scenarios:
+            with self.subTest(expected=expected, actual=actual):
+                self._write(self.expected, "linkedin", "job-1", {"remote_scope": expected})
+                self._write(self.analyzed, "linkedin", "job-1", {"remote_scope": actual})
+                report = compare_facts(self.expected, self.analyzed)
+                self.assertTrue(report["complete"])
+                self.assertEqual(report["total_fields"], 1)
+                self.assertEqual(report["matched_fields"], int(matches))
+
     def test_location_components_do_not_change_remote_scope_comparison(self) -> None:
         self._write(self.expected, "linkedin", "job-1", {
             "location": "Lviv, Lviv, Ukraine", "remote_scope": "Poland / Germany",
         })
         self._write(self.analyzed, "linkedin", "job-1", {
-            "location": "Ukraine / Lviv", "remote_scope": "Germany / Poland",
+            "location": "Ukraine / Lviv", "remote_scope": "Germany; Poland",
         })
         report = compare_facts(self.expected, self.analyzed)
-        self.assertEqual(report["matched_fields"], 1)
-        self.assertFalse(report["vacancies"][0]["fields"]["remote_scope"]["match"])
+        self.assertEqual(report["matched_fields"], 2)
+        self.assertTrue(report["vacancies"][0]["fields"]["remote_scope"]["match"])
 
     def test_saves_facts_json(self) -> None:
         report = compare_facts(self.expected, self.analyzed)

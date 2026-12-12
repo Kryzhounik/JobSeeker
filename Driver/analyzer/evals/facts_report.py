@@ -6,12 +6,15 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
-import re
+import sys
 
 if __package__:
     from .report import save_report
 else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from report import save_report
+
+from analyzer.location import split_match_values
 
 def language_items(values: list, keys: set[str]) -> Counter:
     return Counter(tuple((key, json.dumps(item[key], sort_keys=True, ensure_ascii=False))
@@ -20,7 +23,7 @@ def language_items(values: list, keys: set[str]) -> Counter:
 
 def location_items(value: str) -> set[str]:
     return {' '.join(item.split()).casefold()
-            for item in re.split(r'[,/]', value) if item.strip()}
+            for item in split_match_values(value)}
 
 
 def compare_facts(expected_root: Path, analyzed_root: Path, scope: list[tuple[str, str]] | None = None) -> dict:
@@ -53,6 +56,9 @@ def compare_facts(expected_root: Path, analyzed_root: Path, scope: list[tuple[st
             elif name == 'location' and present:
                 match = (isinstance(actual_value, str)
                          and location_items(expected_value) <= location_items(actual_value))
+            elif name == 'remote_scope' and present:
+                match = (isinstance(actual_value, str)
+                         and location_items(expected_value) == location_items(actual_value))
             else:
                 match = present and expected_value == actual_value
             fields[name] = {'expected': expected_value, 'actual': actual_value,
