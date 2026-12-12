@@ -10,7 +10,7 @@ DRIVER_ROOT = Path(__file__).resolve().parents[1]
 if str(DRIVER_ROOT) not in sys.path:
     sys.path.insert(0, str(DRIVER_ROOT))
 
-from analyzer.job_interest.calculate import load_config, relocation_score, remote_score
+from analyzer.job_interest.calculate import relocation_score, remote_score
 
 
 class JobInterestTest(unittest.TestCase):

@@ -4,7 +4,6 @@ import json
 import sqlite3
 import sys
 import tempfile
-import unittest
 from unittest.mock import Mock, patch
 
 DRIVER_ROOT = Path(__file__).resolve().parents[1]

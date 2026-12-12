@@ -42,22 +42,6 @@ that the evaluator assesses the actual substitute rather than assuming any
 programming language suffices, and that an unconditional core Go requirement
 still fails the existing strict check when the candidate lacks its level.
 
-## Additional candidate experience and facts
-
-Priority: Very High.
-
-- Allow the candidate-fit evaluator to use additional candidate facts and
-  experience not included in the main commercial resume, including personal
-  projects and practical work with development tools.
-- Supply this evidence alongside the resume in the normal evaluation workflow.
-  Existing factual material in `Data/Profile/candidate_context.txt` is a
-  starting point; cover-letter writing instructions are not evaluation input.
-- Preserve the distinction between commercial experience, personal projects,
-  experiments, and plans. Credit supported experience without presenting it as
-  commercial work or inventing duration, scope, or completed capabilities.
-- Verify that relevant supplemental evidence affects requirement coverage and
-  that unsupported claims remain unsupported.
-
 ## Dependency-aware candidate-fit aggregation
 
 - Replace the flat weighted average of extracted rows with an evaluation of the

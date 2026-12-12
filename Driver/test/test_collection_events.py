@@ -3,7 +3,6 @@ from pathlib import Path
 import sqlite3
 import sys
 import tempfile
-import unittest
 
 DRIVER_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DRIVER_ROOT))

@@ -141,7 +141,6 @@ final class SearchPlan {
             List<String> priorityCompanyIds
     ) {
         String[] locationParts = rawLocation.split(":", 2);
-        String location = locationParts[0].trim();
         String geoId = locationParts.length > 1 ? locationParts[1].trim() : "";
         boolean locationless = isLocationless(rawLocation);
 
@@ -155,7 +154,7 @@ final class SearchPlan {
                 // Unverified: /jobs/search-results/ may ignore `location`; observed
                 // results indicate this fallback may not filter by the requested place.
                 // Keep disabled until verified against returned vacancies.
-                // parameters.put("location", location);
+                // parameters.put("location", locationParts[0].trim());
             }
         }
         List<String> filters = new ArrayList<>();
