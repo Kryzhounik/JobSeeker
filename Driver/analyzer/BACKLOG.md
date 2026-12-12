@@ -1,5 +1,46 @@
 # Analyzer backlog
 
+## Observations for improvement
+
+Observed in the full evaluation of the proposed extraction prompt:
+`2026-12-12_19-37-21`. These are follow-up observations, not implemented changes.
+
+### Retain explicitly listed project-stack technologies
+
+Emerging Travel Group (`4486442166`): Kafka Connect, Debezium, Iceberg, Trino and
+Kubernetes disappeared from extraction, while the four main requirements stayed
+unchanged. Fit rose from 79 to 89 because the missing supporting-tool matches no
+longer affected the score.
+
+Keep explicitly listed project-stack technologies even when prior experience is
+not mandatory. Review their importance, using `desired` or `nice_to_have` where
+appropriate, rather than deleting them. Address this separately from the Cast AI
+accepted-experience case.
+
+### Reserve core for the role-defining technical specialization
+
+Ajaib (`4489100157`): extraction expanded from one core item to three:
+Production backend engineering, Backend programming and API design. Check for
+overlap between broad capabilities and their constituent skills so they do not
+receive duplicated core weight.
+
+API design should be core when API or integration development defines the role
+as a whole. In a general backend role, an API-design responsibility should not
+automatically become core; an explicit requirement can remain `required`.
+Apply the same reasoning to other specializations, such as database engineering.
+Judge the actual work, with the title serving only as supporting context.
+
+In the same case, API proficiency also rose from rank 3 to 4. Assess that change
+separately from the change in requirement importance.
+
+### Keep nontechnical expectations out of technical Candidate Fit
+
+DraftKings (`4489588677`): mentoring appeared in `notes`, and Fit counted it as an
+unsupported requirement. Treat this as a separate source of scoring noise.
+The intended improvement is to exclude nontechnical requirements from the
+technical fit score; defer it rather than mixing it into the current extraction
+classification changes.
+
 ## Optional human-language requirements in Candidate Fit
 
 Priority: Minor.
