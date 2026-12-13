@@ -25,6 +25,22 @@ jobs:
           cache: maven
           cache-dependency-path: '**/pom.xml'
 
+      - name: Configure Maven Central mirror
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.m2"
+          cat > "$HOME/.m2/settings.xml" <<'XML'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-central</id>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
+
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'

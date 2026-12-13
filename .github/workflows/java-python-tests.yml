@@ -27,6 +27,22 @@ jobs:
           cache: maven
           cache-dependency-path: '**/pom.xml'
 
+      - name: Configure Maven Central mirror
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.m2"
+          cat > "$HOME/.m2/settings.xml" <<'XML'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-central</id>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -116,6 +132,22 @@ jobs:
           cache: maven
           cache-dependency-path: '**/pom.xml'
 
+      - name: Configure Maven Central mirror
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.m2"
+          cat > "$HOME/.m2/settings.xml" <<'XML'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-central</id>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
+
       - name: Install Playwright Chromium
         run: |
           mvn -B -ntp -f Tools/pom.xml \
@@ -151,6 +183,22 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: '**/pom.xml'
+
+      - name: Configure Maven Central mirror
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.m2"
+          cat > "$HOME/.m2/settings.xml" <<'XML'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-central</id>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
