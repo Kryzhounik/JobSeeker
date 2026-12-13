@@ -56,6 +56,13 @@ The `datasets/linkedin-27/` dataset contains 25 vacancies. Its
 `expected-scores.csv` records the external expected percentages for those
 vacancies.
 
+The optional `observed_range` column (for example, `65-80`) records a historical
+score range for manual analysis. It does not affect expected scores, metrics or
+pass/fail comparisons. [Expected-score rationale](datasets/linkedin-27/expected-scores-rationale.md)
+documents the reasons for the scores, historical assessments and input-version
+differences, including qualifications on how the ranges should be interpreted.
+It is reference material for discrepancy analysis, not input to the Fit agent.
+
 ## Run the evaluation
 
 `-extract`, `-fit` and full runs invoke Codex CLI and require network access.
