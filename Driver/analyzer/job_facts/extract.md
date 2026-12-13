@@ -78,48 +78,32 @@ Technology requirements:
 - `level` must be the normalized label matching `level_rank`, not raw wording.
   Put raw wording such as "3+ years" or "hands-on experience" into `raw_value`.
 - requirement:
-  - 1, core: role-defining technical track or primary implementation stack.
-    Missing it fundamentally changes the technical work of the role. A
-    junior-level core technology is still core. For example, C++ is core for a
-    Junior C++ Developer vacancy.
-  - 2, required: explicit must-have that is not itself the defining core of the
-    role.
+  - 1, core: a defining technical requirement the candidate must meet to do
+    the role's central work. It may be explicit or implied. A mandatory requirement is `required` unless
+    it defines the role's primary technical specialization. For example, a
+    Junior C++ Developer role implies C++ proficiency even if the requirements
+    list omits C++. A low proficiency threshold can still be `core`.
+  - 2, required: another technical requirement the employer explicitly makes
+    a must-have.
   - 3, important: strongly emphasized and materially important for doing the job,
     but not a strict or role-defining gate.
   - 4, desired: preferred and useful, but the vacancy remains realistic without
     it.
   - 5, nice_to_have: explicitly optional, bonus, plus, or nice to have.
-- Do not mark every visible technology as `core` or `required`.
-  - Use `core` only for the primary technical track or implementation stack:
-    the technologies that define how the role's central work is performed.
-  - Use `required` for explicit must-have requirements that are not themselves
-    the defining core of the role.
-  - Use `important` for supporting skills, tools, platforms, or practices that
-    materially affect daily work but are not stated or implied as strict gates.
-  - Decide importance from the requirement's role in this vacancy, not from the
-    technology name. A technology is not automatically core/required just
-    because it is named; it is core/required only when the job would stop being
-    the same job, or the candidate would be rejected, without it.
-  - Determine `core` from the technical work the person will actually perform,
-    separately from how flexible the employer is about prior experience. A
-    technology that defines the actual implementation stack remains `core` when
-    prior experience with it is preferred rather than mandatory or the candidate
-    may learn it. Represent that flexibility through the required level and
-    notes, not by automatically lowering the technology to `desired`.
-  - Keep the `core` set minimal. Include the primary technical track and the
-    technologies that define how its central work is implemented. Do not make
-    every component of a named stack `core`: supporting infrastructure,
-    platforms, services, and tools remain `important` or lower unless the role
-    is centered on them. Do not add a generic umbrella `core` row that merely
-    restates the role or duplicates more specific core technologies.
-  - For an engineering role with a named primary implementation stack, do not
-    classify architectural qualities, scale or performance characteristics,
-    responsibilities, or general engineering capabilities as `core`. Mark them
-    `required` when they are explicit must-haves and `important` or lower
-    otherwise, even when they materially affect the work. A technical
-    specialization may be `core` only when that specialization is itself the
-    primary track of the role, rather than a characteristic of work performed
-    in a more specific named stack.
+- Classify each requirement by what the employer expects of the candidate.
+  - Include technologies listed in the project stack. Classify each as
+    `nice_to_have` or higher according to its relevance to the role.
+    Assign `core` to a named technology only when proficiency in that specific
+    technology is a defining requirement. The employer's wording about
+    accepted experience or learning on the job takes precedence over an
+    inference from the stack.
+  - A broader technical capability can itself be the defining requirement
+    when the employer accepts experience across implementations. Keep the
+    `core` set minimal and omit umbrella terms that merely duplicate another
+    requirement.
+  - A description of the system's architecture, scale or performance is
+    insufficient on its own to establish a candidate requirement. Classify
+    the skill the vacancy actually calls for.
   - Distinguish a technical track from the business or industry context of the
     product. For an engineering role, do not classify its business domain as
     `core`, including when the domain appears in the title or shapes the product
@@ -132,11 +116,11 @@ Technology requirements:
     supporting requirements unless the vacancy explicitly makes ownership or
     deep expertise in that area a must-have.
   - Do not turn broad personality traits, generic engineering virtues, or
-    process slogans into separate technology rows. They are not stack
-    requirements. If the vacancy makes them materially relevant, keep them in
-    `notes` or combine them into one supporting low-importance capability.
+    process slogans into separate technology rows. If the vacancy makes them
+    materially relevant, keep them in `notes` or combine them into one
+    supporting low-importance capability.
   - Do not create many separate rows from a list of generic practices. Multiple
-    supporting practices must not outnumber or obscure the role-defining stack
+    supporting practices must not outnumber or obscure the core requirements
     and explicit must-have requirements.
 - Use the shared technology proficiency scale below for `level_rank` and its
   matching normalized `level` label.
@@ -150,9 +134,15 @@ Technology requirements:
   original sentence in `raw_value` and let candidate-fit evaluation choose the
   best matching peer.
 - When a named technology is an implementation or member of a broader accepted
-  capability, extract the broader capability at its stated importance and depth,
-  and extract the named technology as a separate `nice_to_have` item at the
-  same depth using the same `raw_value`.
+  capability, extract each under its own normalized name. Classify the
+  capability by its importance as a candidate requirement. For the named
+  technology, use `important` for a strong preference and `nice_to_have` for
+  a mere example. Determine proficiency depth separately for each row from
+  the wording that applies to that skill. Use the same `raw_value` when both
+  rows come from the same statement.
+  For example, if production Go is strongly preferred and candidates without
+  Go need strong systems programming skills in a comparable language, extract
+  `Systems programming` as `core` and `Go` as `important`.
 - Split AND requirements into separate technology rows when each part is a
   distinct skill or technology that should stay in the candidate-fit
   denominator. Use one capability row only when the text describes one

@@ -1,0 +1,137 @@
+﻿source,job_id,company,title,expected,actual,error,asymmetric_loss,status
+linkedin,4490395096,R Systems,Senior Java Backend Engineer,95.0,98,3.0,9.0,SAVED
+linkedin,4489849990,EPAM Systems,Senior AI-Native Software Engineer,80.0,48,-32.0,3072.0,SAVED
+linkedin,4491297601,Wix,xEngineer (Backend Core),80.0,69,-11.0,363.0,SAVED
+linkedin,4491795907,ALLSTARSIT,Java Software Engineer,85.0,75,-10.0,300.0,SAVED
+linkedin,4489722492,maib,Head of Integrations,70.0,53,-17.0,867.0,SAVED
+linkedin,4490301710,Cast AI,Senior Software Engineer | AI Agents & Cloud Platform (Cast Pilot team),55.0,47,-8.0,192.0,SAVED
+linkedin,4489937521,JiBe ERP,Senior Agentic AI Builder,50.0,29,-21.0,1323.0,SAVED
+linkedin,4489855612,EPAM Systems,AI Native Engineer,75.0,36,-39.0,4563.0,SAVED
+linkedin,4483227272,GlobalLogic,Senior Java Developer – NNI – AEM & Digital Experience Platforms IRC307125,70.0,80,10.0,100.0,SAVED
+linkedin,4491778642,Relativity,Software Engineer,85.0,82,-3.0,27.0,SAVED
+linkedin,4489100157,Ajaib,Senior Backend Engineer II - Platform,75.0,62,-13.0,507.0,SAVED
+linkedin,4489588677,DraftKings Inc.,Senior Backend Engineer,80.0,57,-23.0,1587.0,SAVED
+linkedin,4476025881,Camunda,"Senior Software Engineer, Backend - Data Streaming",45.0,34,-11.0,363.0,SAVED
+linkedin,4491694908,Exxeta,Java Backend Engineer (all genders),80.0,65,-15.0,675.0,SAVED
+linkedin,4494161348,Spotware Systems,Senior AI-First Backend Engineer,80.0,60,-20.0,1200.0,SAVED
+linkedin,4494772865,Patrianna,Senior Java Engineer,95.0,85,-10.0,300.0,SAVED
+linkedin,4292930392,Gecko Dynamics,Senior Java Developer,85.0,81,-4.0,48.0,SAVED
+linkedin,4429451670,Miratech,Senior Java Developer,70.0,79,9.0,81.0,SAVED
+linkedin,4482011832,Alignerr,Senior Software Engineer (AI Infrastructure),85.0,81,-4.0,48.0,SAVED
+linkedin,4483298612,Binance,Backend Java Engineer - Kazakhstan/Russian speaker（6 Month Contract）,80.0,65,-15.0,675.0,SAVED
+linkedin,4483522343,Alignerr,Software Engineer — AI Code Ranking,90.0,82,-8.0,192.0,SAVED
+linkedin,4484449338,Solveva,"Senior Backend Engineer, Agentic Development",90.0,84,-6.0,108.0,SAVED
+linkedin,4484474955,ITSG Global,Senior Java Developer,70.0,72,2.0,4.0,SAVED
+linkedin,4486442166,Emerging Travel Group,Middle Backend Developer (Java/Kotlin),73.0,92,19.0,361.0,SAVED
+linkedin,4487731338,Innovecs,"Senior Back-End Engineer (Java, AI-Native)",75.0,73,-2.0,12.0,SAVED
+
+Fact comparison,value
+Fields compared,106
+Fields matching,106
+Fields differing,0
+Complete,True
+
+source,job_id,company,title,field,expected,actual,present,match
+
+Filter comparison,complete,False
+source,job_id,filter,expected_passed,expected_reason_code,actual_passed,actual_reason_code,reason,match
+linkedin,4490395096,languages,True,,True,ok,language filter passed,True
+linkedin,4490395096,technologies,True,,True,ok,programming language filter passed,True
+linkedin,4490395096,remote,,,False,loc,remote filter failed: hybrid,
+linkedin,4490395096,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4489849990,languages,,,True,ok,language filter passed,
+linkedin,4489849990,technologies,,,True,ok,programming language filter passed,
+linkedin,4489849990,remote,,,True,ok,remote filter passed: Ukraine,
+linkedin,4489849990,relocation,,,True,ok,relocation destination is unknown; hard reject skipped,
+linkedin,4491297601,languages,,,True,ok,language filter passed,
+linkedin,4491297601,technologies,,,True,ok,programming language filter passed,
+linkedin,4491297601,remote,,,False,loc,remote filter failed: hybrid,
+linkedin,4491297601,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4491795907,languages,,,True,ok,language filter passed,
+linkedin,4491795907,technologies,,,True,ok,programming language filter passed,
+linkedin,4491795907,remote,,,True,ok,remote filter passed: Ukraine,
+linkedin,4491795907,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4489722492,languages,,,True,ok,language filter passed,
+linkedin,4489722492,technologies,,,True,ok,programming language filter passed,
+linkedin,4489722492,remote,,,False,loc,remote filter failed: hybrid,
+linkedin,4489722492,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4490301710,languages,True,,True,ok,language filter passed,True
+linkedin,4490301710,technologies,True,,True,ok,programming language filter passed,True
+linkedin,4490301710,remote,,,True,ok,remote filter passed: Moldova / Bulgaria / Croatia / Estonia / Greece / Hungary / Latvia / Lithuania / Poland / Romania / Slovakia / Cyprus / Malta / Finland / Sweden / Ireland / North Macedonia / Montenegro / Slovenia / Ukraine,
+linkedin,4490301710,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4489937521,languages,,,True,ok,language filter passed,
+linkedin,4489937521,technologies,,,True,ok,programming language filter passed,
+linkedin,4489937521,remote,,,True,ok,remote filter passed: Ukraine,
+linkedin,4489937521,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4489855612,languages,,,True,ok,language filter passed,
+linkedin,4489855612,technologies,,,True,ok,programming language filter passed,
+linkedin,4489855612,remote,,,True,ok,remote filter passed: Ukraine,
+linkedin,4489855612,relocation,,,True,ok,relocation destination is unknown; hard reject skipped,
+linkedin,4483227272,languages,,,True,ok,language filter passed,
+linkedin,4483227272,technologies,,,True,ok,programming language filter passed,
+linkedin,4483227272,remote,,,False,loc,remote filter failed: office,
+linkedin,4483227272,relocation,,,True,ok,relocation destination is unknown; hard reject skipped,
+linkedin,4491778642,languages,,,True,ok,language filter passed,
+linkedin,4491778642,technologies,,,True,ok,programming language filter passed,
+linkedin,4491778642,remote,,,True,ok,remote filter passed: Georgia,
+linkedin,4491778642,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4489100157,languages,,,True,ok,language filter passed,
+linkedin,4489100157,technologies,,,True,ok,programming language filter passed,
+linkedin,4489100157,remote,,,True,ok,remote filter passed: worldwide,
+linkedin,4489100157,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4489588677,languages,,,True,ok,language filter passed,
+linkedin,4489588677,technologies,,,True,ok,programming language filter passed,
+linkedin,4489588677,remote,,,True,ok,remote filter passed: Ukraine,
+linkedin,4489588677,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4476025881,languages,,,True,ok,language filter passed,
+linkedin,4476025881,technologies,,,True,ok,programming language filter passed,
+linkedin,4476025881,remote,,,True,ok,remote filter passed: worldwide,
+linkedin,4476025881,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4491694908,languages,,,True,ok,language filter passed,
+linkedin,4491694908,technologies,,,True,ok,programming language filter passed,
+linkedin,4491694908,remote,,,False,loc,remote filter failed: hybrid,
+linkedin,4491694908,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4494161348,languages,,,True,ok,language filter passed,
+linkedin,4494161348,technologies,,,True,ok,programming language filter passed,
+linkedin,4494161348,remote,,,False,loc,remote filter failed: office,
+linkedin,4494161348,relocation,,,False,loc,relocation filter failed: Cyprus,
+linkedin,4494772865,languages,,,True,ok,language filter passed,
+linkedin,4494772865,technologies,,,True,ok,programming language filter passed,
+linkedin,4494772865,remote,,,True,ok,remote filter passed: Ukraine,
+linkedin,4494772865,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4292930392,languages,,,True,ok,language filter passed,
+linkedin,4292930392,technologies,,,True,ok,programming language filter passed,
+linkedin,4292930392,remote,,,False,loc,remote filter failed: Poland,
+linkedin,4292930392,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4429451670,languages,,,True,ok,language filter passed,
+linkedin,4429451670,technologies,,,True,ok,programming language filter passed,
+linkedin,4429451670,remote,,,True,ok,remote filter passed: worldwide,
+linkedin,4429451670,relocation,,,True,ok,relocation destination is unknown; hard reject skipped,
+linkedin,4482011832,languages,,,True,ok,language filter passed,
+linkedin,4482011832,technologies,,,True,ok,programming language filter passed,
+linkedin,4482011832,remote,,,True,ok,remote filter passed: worldwide,
+linkedin,4482011832,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4483298612,languages,,,True,ok,language filter passed,
+linkedin,4483298612,technologies,,,True,ok,programming language filter passed,
+linkedin,4483298612,remote,,,False,loc,remote filter failed: Kazakhstan,
+linkedin,4483298612,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4483522343,languages,,,True,ok,language filter passed,
+linkedin,4483522343,technologies,,,True,ok,programming language filter passed,
+linkedin,4483522343,remote,,,False,loc,remote filter failed: Poland,
+linkedin,4483522343,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4484449338,languages,,,True,ok,language filter passed,
+linkedin,4484449338,technologies,,,True,ok,programming language filter passed,
+linkedin,4484449338,remote,,,True,ok,remote filter passed: Georgia,
+linkedin,4484449338,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4484474955,languages,,,True,ok,language filter passed,
+linkedin,4484474955,technologies,,,True,ok,programming language filter passed,
+linkedin,4484474955,remote,,,False,loc,remote filter failed: Poland,
+linkedin,4484474955,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4486442166,languages,,,True,ok,language filter passed,
+linkedin,4486442166,technologies,,,True,ok,programming language filter passed,
+linkedin,4486442166,remote,,,True,ok,remote filter passed: Georgia,
+linkedin,4486442166,relocation,,,False,loc,relocation filter failed: NO,
+linkedin,4487731338,languages,,,True,ok,language filter passed,
+linkedin,4487731338,technologies,,,True,ok,programming language filter passed,
+linkedin,4487731338,remote,,,True,ok,remote filter passed: Ukraine,
+linkedin,4487731338,relocation,,,False,loc,relocation filter failed: NO,

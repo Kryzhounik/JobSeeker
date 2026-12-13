@@ -1,0 +1,39 @@
+﻿Recalculation of saved actual Fit scores; no model calls
+source_report,Data/evals/analyzer/linkedin-27/2026-12-06_21-59-55/report.json
+source_report_sha256,5003f5842542199a662aae722408eef3f80a14fca8b786a481468088d3012cab
+expected_scores,Driver/analyzer/evals/datasets/linkedin-27/expected-scores.csv
+expected_scores_sha256,4ee7aa1072e926165adfa610d783dde819348354afcc716156fa6a340cef8780
+recalculated_at,2026-12-13T11:13:04+02:00
+underestimation_penalty,3.0
+
+metric,original,recalculated,change
+mse,259.4,253.0,-6.4
+asymmetric_mse,759.56,753.16,-6.4
+bias,-11.72,-12.04,-0.32
+
+source,job_id,company,title,actual,old_expected,new_expected,old_error,new_error,old_asymmetric_loss,new_asymmetric_loss
+linkedin,4490395096,R Systems,Senior Java Backend Engineer,92,95.0,95.0,-3.0,-3.0,27.0,27.0
+linkedin,4489849990,EPAM Systems,Senior AI-Native Software Engineer,49,80.0,80.0,-31.0,-31.0,2883.0,2883.0
+linkedin,4491297601,Wix,xEngineer (Backend Core),63,80.0,80.0,-17.0,-17.0,867.0,867.0
+linkedin,4491795907,ALLSTARSIT,Java Software Engineer,74,85.0,85.0,-11.0,-11.0,363.0,363.0
+linkedin,4489722492,maib,Head of Integrations,57,70.0,70.0,-13.0,-13.0,507.0,507.0
+linkedin,4490301710,Cast AI,Senior Software Engineer | AI Agents & Cloud Platform (Cast Pilot team),28,55.0,55.0,-27.0,-27.0,2187.0,2187.0
+linkedin,4489937521,JiBe ERP,Senior Agentic AI Builder,28,50.0,50.0,-22.0,-22.0,1452.0,1452.0
+linkedin,4489855612,EPAM Systems,AI Native Engineer,39,75.0,75.0,-36.0,-36.0,3888.0,3888.0
+linkedin,4483227272,GlobalLogic,Senior Java Developer – NNI – AEM & Digital Experience Platforms IRC307125,71,70.0,70.0,1.0,1.0,1.0,1.0
+linkedin,4491778642,Relativity,Software Engineer,85,85.0,85.0,0.0,0.0,0.0,0.0
+linkedin,4489100157,Ajaib,Senior Backend Engineer II - Platform,60,75.0,75.0,-15.0,-15.0,675.0,675.0
+linkedin,4489588677,DraftKings Inc.,Senior Backend Engineer,62,80.0,80.0,-18.0,-18.0,972.0,972.0
+linkedin,4476025881,Camunda,"Senior Software Engineer, Backend - Data Streaming",28,45.0,45.0,-17.0,-17.0,867.0,867.0
+linkedin,4491694908,Exxeta,Java Backend Engineer (all genders),72,80.0,80.0,-8.0,-8.0,192.0,192.0
+linkedin,4494161348,Spotware Systems,Senior AI-First Backend Engineer,60,80.0,80.0,-20.0,-20.0,1200.0,1200.0
+linkedin,4494772865,Patrianna,Senior Java Engineer,87,95.0,95.0,-8.0,-8.0,192.0,192.0
+linkedin,4292930392,Gecko Dynamics,Senior Java Developer,82,85.0,85.0,-3.0,-3.0,27.0,27.0
+linkedin,4429451670,Miratech,Senior Java Developer,67,70.0,70.0,-3.0,-3.0,27.0,27.0
+linkedin,4482011832,Alignerr,Senior Software Engineer (AI Infrastructure),73,85.0,85.0,-12.0,-12.0,432.0,432.0
+linkedin,4483298612,Binance,Backend Java Engineer - Kazakhstan/Russian speaker（6 Month Contract）,63,80.0,80.0,-17.0,-17.0,867.0,867.0
+linkedin,4483522343,Alignerr,Software Engineer — AI Code Ranking,76,90.0,90.0,-14.0,-14.0,588.0,588.0
+linkedin,4484449338,Solveva,"Senior Backend Engineer, Agentic Development",81,90.0,90.0,-9.0,-9.0,243.0,243.0
+linkedin,4484474955,ITSG Global,Senior Java Developer,76,70.0,70.0,6.0,6.0,36.0,36.0
+linkedin,4486442166,Emerging Travel Group,Middle Backend Developer (Java/Kotlin),79,65.0,73.0,14.0,6.0,196.0,36.0
+linkedin,4487731338,Innovecs,"Senior Back-End Engineer (Java, AI-Native)",65,75.0,75.0,-10.0,-10.0,300.0,300.0

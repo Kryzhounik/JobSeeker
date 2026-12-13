@@ -10,6 +10,7 @@
 /Data/evals/analyzer/*/*/*
 !/Data/evals/analyzer/*/*/metadata.json
 !/Data/evals/analyzer/*/*/report.csv
+!/Data/evals/analyzer/*/*/baseline-recalculated.csv
 !/Data/evals/analyzer/*/*/report.json
 !/Data/evals/analyzer/*/*/facts-report.json
 !/Data/evals/analyzer/*/*/filter-report.json

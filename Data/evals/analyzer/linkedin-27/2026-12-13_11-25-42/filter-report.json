@@ -1,0 +1,1213 @@
+{
+  "complete": false,
+  "results": [
+    {
+      "source": "linkedin",
+      "job_id": "4490395096",
+      "filter": "languages",
+      "expected": {
+        "passed": true
+      },
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": true
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490395096",
+      "filter": "technologies",
+      "expected": {
+        "passed": true
+      },
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": true
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490395096",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: hybrid"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490395096",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489849990",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489849990",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489849990",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Ukraine"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489849990",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "relocation destination is unknown; hard reject skipped"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491297601",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491297601",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491297601",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: hybrid"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491297601",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491795907",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491795907",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491795907",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Ukraine"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491795907",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489722492",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489722492",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489722492",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: hybrid"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489722492",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490301710",
+      "filter": "languages",
+      "expected": {
+        "passed": true
+      },
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": true
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490301710",
+      "filter": "technologies",
+      "expected": {
+        "passed": true
+      },
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": true
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490301710",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Moldova / Bulgaria / Croatia / Estonia / Greece / Hungary / Latvia / Lithuania / Poland / Romania / Slovakia / Cyprus / Malta / Finland / Sweden / Ireland / North Macedonia / Montenegro / Slovenia / Ukraine"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4490301710",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489937521",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489937521",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489937521",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Ukraine"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489937521",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489855612",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489855612",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489855612",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Ukraine"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489855612",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "relocation destination is unknown; hard reject skipped"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483227272",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483227272",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483227272",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: office"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483227272",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "relocation destination is unknown; hard reject skipped"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491778642",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491778642",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491778642",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Georgia"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491778642",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489100157",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489100157",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489100157",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: worldwide"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489100157",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489588677",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489588677",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489588677",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Ukraine"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4489588677",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4476025881",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4476025881",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4476025881",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: worldwide"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4476025881",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491694908",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491694908",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491694908",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: hybrid"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4491694908",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494161348",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494161348",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494161348",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: office"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494161348",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: Cyprus"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494772865",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494772865",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494772865",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Ukraine"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4494772865",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4292930392",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4292930392",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4292930392",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: Poland"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4292930392",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4429451670",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4429451670",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4429451670",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: worldwide"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4429451670",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "relocation destination is unknown; hard reject skipped"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4482011832",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4482011832",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4482011832",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: worldwide"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4482011832",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483298612",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483298612",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483298612",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: Kazakhstan"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483298612",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483522343",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483522343",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483522343",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: Poland"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4483522343",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484449338",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484449338",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484449338",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Georgia"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484449338",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484474955",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484474955",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484474955",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "remote filter failed: Poland"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4484474955",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4486442166",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4486442166",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4486442166",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Georgia"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4486442166",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4487731338",
+      "filter": "languages",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4487731338",
+      "filter": "technologies",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "programming language filter passed"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4487731338",
+      "filter": "remote",
+      "expected": null,
+      "actual": {
+        "passed": true,
+        "reason_code": "ok",
+        "reason": "remote filter passed: Ukraine"
+      },
+      "match": null
+    },
+    {
+      "source": "linkedin",
+      "job_id": "4487731338",
+      "filter": "relocation",
+      "expected": null,
+      "actual": {
+        "passed": false,
+        "reason_code": "loc",
+        "reason": "relocation filter failed: NO"
+      },
+      "match": null
+    }
+  ]
+}
