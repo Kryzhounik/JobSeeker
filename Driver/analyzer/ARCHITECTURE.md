@@ -39,5 +39,3 @@ even for explicit requirements: Java 21 experience can still be relevant to
 a vacancy listing Java 22+. Candidate Fit therefore leaves `required` gaps to
 semantic evaluation.
 
-Extraction can still lose an explicitly accepted alternative to a core language.
-The [Cast AI backlog item](BACKLOG.md#preserve-broader-accepted-alternatives-in-core-requirements) tracks this limitation.
