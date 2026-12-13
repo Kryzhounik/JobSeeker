@@ -18,7 +18,7 @@ import java.time.Instant;
 public final class CoverLetterWriter {
     private final Path root;
     public CoverLetterWriter(Path root) { this.root = root.toAbsolutePath().normalize(); }
-    @LogInput(include = {"jobId"})
+    @LogInput
     @LogOutput(duration = true)
     @LogException
     public String generate(long jobId) throws IOException, InterruptedException, UsageLimitExceededException {
@@ -63,7 +63,7 @@ public final class CoverLetterWriter {
         if (lookup.waitFor() != 0) throw new IllegalArgumentException("Cannot load cover-letter context for jobs.id=" + jobId);
         return input;
     }
-    @LogInput
+    @LogInput(include = {})
     @LogOutput(duration = true)
     @LogException
     String invokeCodex(List<String> command) throws IOException, InterruptedException, UsageLimitExceededException {
@@ -82,7 +82,7 @@ public final class CoverLetterWriter {
         }
         if (save.waitFor() != 0) throw new IOException("Cannot save cover letter for jobs.id=" + jobId);
     }
-    @LogInput(include = {"jobId", "output"})
+    @LogInput
     @LogOutput(duration = true)
     @LogException
     public Path generate(long jobId, Path output) throws IOException, InterruptedException, UsageLimitExceededException {

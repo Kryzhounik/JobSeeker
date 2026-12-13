@@ -268,7 +268,7 @@ public final class BrowserInteraction implements AutoCloseable {
 
     /** Readiness and dispatch are atomic in the renderer, including in background tabs.
      * An ambiguous dispatch failure is never retried. Confirmation belongs to a separate await. */
-    @LogInput(include = {"stage", "selector"})
+    @LogInput
     public void clickOnce(String stage, String selector) throws IOException {
         String[] previousState = {null};
         await(stage, ACTION, () -> {

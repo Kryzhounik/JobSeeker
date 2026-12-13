@@ -173,18 +173,18 @@ class LoggingAspectTest {
             return privateAnnotated(value);
         }
 
-        @LogInput(message = "private-input", include = "value")
+        @LogInput(message = "private-input")
         private String privateAnnotated(String value) {
             privateCalls++;
             return value;
         }
 
-        @LogInput(message = "static-input", include = "value")
+        @LogInput(message = "static-input")
         public static String staticAnnotated(String value) {
             return value;
         }
 
-        @LogInput(message = "simple-input", include = "value")
+        @LogInput(message = "simple-input")
         public String simpleInput(String value) {
             bodyCalls++;
             return value;

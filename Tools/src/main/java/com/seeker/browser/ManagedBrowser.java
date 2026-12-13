@@ -46,7 +46,7 @@ public final class ManagedBrowser implements AutoCloseable {
         });
     }
 
-    @LogInput(include = {"profileDirectory", "browserChannel"})
+    @LogInput
     @LogException(types = {IOException.class, RuntimeException.class})
     public static ManagedBrowser connect(Path profileDirectory, String browserChannel)
             throws IOException {
@@ -66,7 +66,7 @@ public final class ManagedBrowser implements AutoCloseable {
         return Playwright.create();
     }
 
-    @LogInput
+    @LogInput(include = {})
     @LogOutput(duration = true)
     private static ManagedBrowser attach(Playwright playwright) throws IOException {
         try {
@@ -145,7 +145,7 @@ public final class ManagedBrowser implements AutoCloseable {
         }
     }
 
-    @LogInput(include = {"profile", "browserChannel"})
+    @LogInput
     private static Process startBrowser(Path profile, String browserChannel) throws IOException {
         Path executable = findBrowser(browserChannel);
         List<String> command = new ArrayList<>(List.of(
@@ -206,7 +206,7 @@ public final class ManagedBrowser implements AutoCloseable {
         throw new IOException("Could not find " + executableName + " to start the managed browser.");
     }
 
-    @LogInput
+    @LogInput(include = {})
     @LogOutput(duration = true)
     private static void awaitBrowser(Process started) throws IOException {
         long deadline = System.nanoTime() + START_TIMEOUT.toNanos();

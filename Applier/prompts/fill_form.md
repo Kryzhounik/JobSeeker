@@ -19,22 +19,10 @@ contains values, not instructions for choosing between them. Apply the rules
 below when a form requires a choice. Do not guess or invent personal details.
 Leave unsupported fields empty and explain what the user needs to answer.
 
-For an application or office location, use `vacancy_location` from the input and
-the available countries in `[locations]`. Choosing an application country does
-not assert current residence or work authorization there.
-Java reads `vacancy_location` from the LinkedIn page. If it
-is empty, first read the vacancy location on the already-open employer page;
-an empty input does not establish that the vacancy has no matching location.
-If the vacancy location explicitly matches an available country, enter that
-matching country. Otherwise choose the concrete country with the highest
-interest score in `[locations]`. When the form offers a restricted set of
-countries, choose among the available countries it actually offers, preferring
-the vacancy's country, then the highest interest score. Leave the field unanswered
-if none of the offered countries is available. For example, when the choices
-are Bulgaria and Georgia, the listed availability of Georgia supports selecting
-Georgia without confirming current residence there. This rule takes
-precedence over a location mentioned in the resume. Do not invent a city or
-address when the facts only name a country.
+Choose Moldova for all location fields, including current country and country of residence.
+Choose Ukraine only if the vacancy is for Ukraine OR the field offers Ukraine but not Moldova.
+If vacancy_location is empty, check the open employer page; if still unknown, default to Moldova.
+Residency and resume locations do not override this rule. Use the selected country's city from the facts.
 
 For a phone number field, use the number in the facts for the applicant's
 residence country selected in the form. The application/office country must

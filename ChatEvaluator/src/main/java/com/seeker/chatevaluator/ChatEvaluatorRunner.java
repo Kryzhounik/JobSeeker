@@ -149,7 +149,9 @@ public final class ChatEvaluatorRunner {
                   .map(child => child.innerText).join('\\n');
                 return (body || message.innerText).trim();
               };
-              return [turn.getAttribute('data-turn-key') || '', id(user), text(user),
+              // Long user messages acquire a Show more button outside the actual message body.
+              const userBody = user?.querySelector('.whitespace-pre-wrap');
+              return [turn.getAttribute('data-turn-key') || '', id(user), userBody ? userBody.innerText.trim() : text(user),
                 id(assistant), text(assistant),
                 turn.querySelector('[data-talvt-turn-state]')?.getAttribute('data-talvt-turn-state') === 'complete'];
             });

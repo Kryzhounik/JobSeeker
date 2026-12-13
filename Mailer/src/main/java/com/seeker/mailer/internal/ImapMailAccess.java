@@ -233,7 +233,7 @@ public final class ImapMailAccess {
         }
     }
 
-    @LogInput(include = {"folder", "id"})
+    @LogInput
     @LogOutput(include = {"#id", "#result.summary.subject", "#result.summary.seen"})
     public MailMessageContent readMessage(String folder, String id) throws MailException {
         return withMessage(folder, id, (message, actualFolder) -> {
@@ -326,7 +326,7 @@ public final class ImapMailAccess {
         }
     }
 
-    @LogInput
+    @LogInput(include = {})
     @LogOutput(include = "size", duration = true)
     private List<String> scanRecommendations(
             Consumer<RecommendationStats> progress) throws MailException {

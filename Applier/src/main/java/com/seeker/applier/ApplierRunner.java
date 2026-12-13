@@ -9,6 +9,8 @@ import com.seeker.browser.BrowserInteraction;
 import com.seeker.browser.ManagedBrowser;
 import com.seeker.codex.CodexClient;
 import com.seeker.codex.UsageLimitExceededException;
+import com.seeker.logging.LogInput;
+import com.seeker.logging.LogOutput;
 
 import java.io.IOException;
 import java.net.URI;
@@ -30,6 +32,8 @@ public final class ApplierRunner {
         this.projectRoot = projectRoot.toAbsolutePath().normalize();
     }
 
+    @LogInput
+    @LogOutput(include = {"status", "note", "submissionObserved"})
     public Result run(String jobUrl) throws IOException, InterruptedException, UsageLimitExceededException {
         Properties runtime = load(projectRoot.resolve("Tools/runtime.properties"));
         Properties collector = load(projectRoot.resolve("Driver/collector/config/linkedin.properties"));

@@ -1,6 +1,7 @@
 package com.seeker.logging;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import org.aspectj.lang.JoinPoint;
@@ -86,7 +87,11 @@ public class LoggingAspect {
             var evaluator = new LogExpressionEvaluator(method, arguments, result, entry.output());
             if (!entry.condition().isEmpty() && !evaluator.matches(entry.condition())) return;
             var values = new LinkedHashMap<String, Object>();
-            for (String selection : entry.include()) {
+            String[] selections = entry.include();
+            if (!entry.output() && selections.length == 1 && "*".equals(selections[0])) {
+                selections = Arrays.stream(method.getParameters()).map(Parameter::getName).toArray(String[]::new);
+            }
+            for (String selection : selections) {
                 expression = selection;
                 values.put(selection, evaluator.select(selection));
             }

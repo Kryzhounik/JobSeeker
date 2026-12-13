@@ -72,6 +72,50 @@ class ChatEvaluatorTextSubmissionTest {
     }
 
     @Test
+    void showMoreButtonTextDoesNotChangeSubmittedTurnCorrelation() throws Exception {
+        try (var context = browser.newContext()) {
+            context.setOffline(true);
+            Page page = context.newPage();
+            page.setContent("""
+                <div data-turn-key="old">
+                  <div data-chatgpt-search-unit-key="old:user"
+                       data-chatgpt-search-message-ids="old-user">Earlier question</div>
+                  <div data-chatgpt-search-unit-key="old:assistant"
+                       data-chatgpt-search-message-ids="old-assistant">Earlier answer</div>
+                </div>
+                <form>
+                  <div id="prompt-textarea" contenteditable="true"></div>
+                  <button type="submit">Send</button>
+                </form>
+                <script>
+                  window.sends = 0;
+                  document.querySelector('form').addEventListener('submit', event => {
+                    event.preventDefault();
+                    window.sends++;
+                    const text = document.querySelector('#prompt-textarea').innerText
+                      .replace(/\\r\\n?/g, '\\n').trim();
+                    const turn = document.createElement('div');
+                    turn.dataset.turnKey = 'new';
+                    turn.innerHTML = `<div data-chatgpt-search-unit-key="new:user"
+                      data-chatgpt-search-message-ids="new-user"><div class="whitespace-pre-wrap"></div>
+                      <button type="button">Показать ещё</button></div>
+                      <div data-chatgpt-search-unit-key="new:assistant"
+                      data-chatgpt-search-message-ids="new-assistant">Полный ответ — 👍</div>`;
+                    turn.insertAdjacentHTML('beforeend', '<div data-talvt-turn-state="complete"></div>');
+                    turn.querySelector('.whitespace-pre-wrap').innerText = text;
+                    document.body.append(turn);
+                    document.querySelector('#prompt-textarea').innerText = '';
+                  });
+                </script>
+                """);
+            String text = "First line\r\n\r\nSecond line — Unicode ✓";
+
+            assertEquals("Полный ответ — 👍", ChatEvaluatorRunner.sendAndAwait(page, page.url(), text));
+            assertEquals(1, ((Number) page.evaluate("window.sends")).intValue());
+        }
+    }
+
+    @Test
     void paragraphEditorReconstructsOriginalLinesAndUnicode() throws Exception {
         try (var context = browser.newContext()) {
             context.setOffline(true);
