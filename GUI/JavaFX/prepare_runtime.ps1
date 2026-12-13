@@ -41,9 +41,9 @@ if (-not $MavenCommand -or -not (Test-Path -LiteralPath $MavenCommand)) {
 $env:JAVA_HOME = (Resolve-Path -LiteralPath $JavaHome).Path
 $env:Path = (Join-Path $env:JAVA_HOME "bin") + ";" + $env:Path
 Write-Output "Updating GUI and backend dependencies..."
-& $MavenCommand -B -f $driverPom -DskipTests '-Dmdep.skip=true' clean install
+& $MavenCommand -B -f $driverPom -DskipTests '-Dmdep.skip=true' install
 if ($LASTEXITCODE -ne 0) { throw "Backend build failed with exit code $LASTEXITCODE." }
-& $MavenCommand -B -f (Join-Path $PSScriptRoot "pom.xml") -DskipTests clean package
+& $MavenCommand -B -f (Join-Path $PSScriptRoot "pom.xml") -DskipTests package
 if ($LASTEXITCODE -ne 0) { throw "GUI build failed with exit code $LASTEXITCODE." }
 $target = Get-Item (Join-Path $PSScriptRoot "target/seeker-gui-javafx.jar")
 $published = Get-Item -LiteralPath $jar
