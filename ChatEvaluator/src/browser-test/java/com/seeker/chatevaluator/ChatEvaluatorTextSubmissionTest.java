@@ -70,4 +70,30 @@ class ChatEvaluatorTextSubmissionTest {
             assertEquals(1, ((Number) page.evaluate("window.sends")).intValue());
         }
     }
+
+    @Test
+    void paragraphEditorReconstructsOriginalLinesAndUnicode() throws Exception {
+        try (var context = browser.newContext()) {
+            context.setOffline(true);
+            Page page = context.newPage();
+            page.setContent("<form><div id='prompt-textarea' contenteditable='true'>"
+                    + "<p>N-iX</p><p data-empty-paragraph='true'><br class='ProseMirror-trailingBreak'></p>"
+                    + "<p>Middle Strong Java Engineer — ✓</p></div></form>");
+
+            assertEquals("N-iX\n\nMiddle Strong Java Engineer — ✓", ChatEvaluatorRunner.enteredMessage(page));
+        }
+    }
+
+    @Test
+    void paragraphEditorPreservesHardBreaksAndIgnoresTrailingBreak() throws Exception {
+        try (var context = browser.newContext()) {
+            context.setOffline(true);
+            Page page = context.newPage();
+            page.setContent("<form><div id='prompt-textarea' contenteditable='true'>"
+                    + "<p>First<br>Second<br class='ProseMirror-trailingBreak'></p>"
+                    + "<p>Last ✓</p></div></form>");
+
+            assertEquals("First\nSecond\nLast ✓", ChatEvaluatorRunner.enteredMessage(page));
+        }
+    }
 }

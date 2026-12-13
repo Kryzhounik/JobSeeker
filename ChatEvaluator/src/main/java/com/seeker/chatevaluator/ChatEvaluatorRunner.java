@@ -186,9 +186,8 @@ public final class ChatEvaluatorRunner {
                         : BrowserInteraction.Observation.ready(state);
             });
             List<Turn> before = turns(beforeState);
-            // Chromium can change rendered line breaks when filling contenteditable.
-            // Confirm the text actually submitted from the editor, using the same DOM representation.
-            String submittedMessage = (String) beforeState.get("composerText");
+            // Editor innerText can contain layout-only newlines absent from the submitted message.
+            String submittedMessage = normalizedMessage(message);
             requireConversation(page, chatUrl);
             interaction.clickOnce("sending the vacancy message",
                     "form:has(:is(" + COMPOSER_SELECTOR + ")) button[type='submit']");
@@ -231,19 +230,34 @@ public final class ChatEvaluatorRunner {
         } catch (TimeoutError uncertain) {
             // fill can time out after inserting the text. Observe its result instead of inserting again.
             interaction.await("confirming the entered vacancy message", BrowserInteraction.ACTION, () -> {
-                String actual = (String) BrowserInteraction.read(page, """
-                    selector => {
-                      const editors = [...document.querySelectorAll(selector)].filter(node =>
-                        node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
-                      if (editors.length !== 1) return null;
-                      return editors[0].value ?? editors[0].innerText ?? '';
-                    }
-                    """, COMPOSER_SELECTOR);
+                String actual = enteredMessage(page);
                 if (actual != null && normalizedMessage(text).equals(normalizedMessage(actual)))
                     return BrowserInteraction.Observation.ready(true);
                 return BrowserInteraction.Observation.pending("", "editor text does not match the vacancy message; no message was sent");
             });
         }
+    }
+
+    static String enteredMessage(Page page) {
+        return (String) BrowserInteraction.read(page, """
+            selector => {
+              const editors = [...document.querySelectorAll(selector)].filter(node =>
+                node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
+              if (editors.length !== 1) return null;
+              const editor = editors[0];
+              if (editor.value !== undefined) return editor.value;
+              // ProseMirror turns each input line into a paragraph; innerText adds layout-only newlines.
+              const paragraphs = [...editor.childNodes];
+              if (paragraphs.length && paragraphs.every(node => node.nodeName === 'P')) {
+                return paragraphs.map(paragraph => {
+                  const copy = paragraph.cloneNode(true);
+                  copy.querySelectorAll('br:not(.ProseMirror-trailingBreak)').forEach(br => br.replaceWith('\\n'));
+                  return copy.textContent;
+                }).join('\\n');
+              }
+              return editor.innerText || '';
+            }
+            """, COMPOSER_SELECTOR);
     }
 
     @LogException(types = TimeoutError.class,
