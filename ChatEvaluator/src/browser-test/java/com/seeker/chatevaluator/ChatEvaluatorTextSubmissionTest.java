@@ -46,11 +46,15 @@ class ChatEvaluatorTextSubmissionTest {
                 </form>
                 <script>
                   window.sends = 0;
+                  // Native multiline insertion emits several events; line breaks have null data.
+                  let messageText = '';
+                  document.querySelector('#prompt-textarea').addEventListener('input', event => {
+                    messageText += event.data ?? '\\n';
+                  });
                   document.querySelector('form').addEventListener('submit', event => {
                     event.preventDefault();
                     window.sends++;
-                    const text = document.querySelector('#prompt-textarea').innerText
-                      .replace(/\\r\\n?/g, '\\n').trim();
+                    const text = messageText.replace(/\\r\\n?/g, '\\n').trim();
                     const turn = document.createElement('div');
                     turn.dataset.turnKey = 'new';
                     turn.innerHTML = `<div data-chatgpt-search-unit-key="new:user"
@@ -89,11 +93,15 @@ class ChatEvaluatorTextSubmissionTest {
                 </form>
                 <script>
                   window.sends = 0;
+                  // Native multiline insertion emits several events; line breaks have null data.
+                  let messageText = '';
+                  document.querySelector('#prompt-textarea').addEventListener('input', event => {
+                    messageText += event.data ?? '\\n';
+                  });
                   document.querySelector('form').addEventListener('submit', event => {
                     event.preventDefault();
                     window.sends++;
-                    const text = document.querySelector('#prompt-textarea').innerText
-                      .replace(/\\r\\n?/g, '\\n').trim();
+                    const text = messageText.replace(/\\r\\n?/g, '\\n').trim();
                     const turn = document.createElement('div');
                     turn.dataset.turnKey = 'new';
                     turn.innerHTML = `<div data-chatgpt-search-unit-key="new:user"
