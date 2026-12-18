@@ -23,6 +23,7 @@ final class JobActionsController {
     private final java.util.function.Supplier<JobRecord> selection;
     private final java.util.function.Supplier<DriverApi> api;
     private final Consumer<String> message;
+    private final Runnable refreshJobs;
     private boolean detailEnabled;
     private boolean applyRunning, chatEvalRunning, letterRunning;
     private Task<ApplierRunner.Result> applyTask;
@@ -35,12 +36,14 @@ final class JobActionsController {
 
     JobActionsController(Controls controls, BackgroundProcessPane.Area backgroundProcesses,
                          java.util.function.Supplier<JobRecord> selection,
-                         java.util.function.Supplier<DriverApi> api, Consumer<String> message) {
+                         java.util.function.Supplier<DriverApi> api, Consumer<String> message,
+                         Runnable refreshJobs) {
         this.controls = controls;
         this.backgroundProcesses = backgroundProcesses;
         this.selection = selection;
         this.api = api;
         this.message = message;
+        this.refreshJobs = refreshJobs;
         controls.applyByUrl().setOnAction(event -> promptApplyUrl());
         refreshButtons();
     }
@@ -147,6 +150,7 @@ final class JobActionsController {
             refreshButtons();
             GptEvaluation.Result result = task.getValue();
             progressPane.complete(result);
+            refreshJobs.run();
         });
         task.setOnFailed(event -> {
             chatEvalRunning = false;

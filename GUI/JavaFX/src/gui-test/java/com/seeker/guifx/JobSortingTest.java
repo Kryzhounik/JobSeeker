@@ -166,7 +166,7 @@ class JobSortingTest {
         values[12] = "$10"; values[13] = "01.01.2026"; values[14] = "ok";
         return new JobRecord(1, values[0], values[1], values[2], values[3], values[4], values[5], values[6],
                 values[7], values[8], values[9], values[10], values[11], values[12], values[13], values[14],
-                "", "", "", "", false, null, null);
+                "", "", "", "", false, false, null, null);
     }
     private static int nextId = 0;
     private static JobRecord row(String value) { return copy(row(), null, null, value, null, "location"); }
@@ -205,7 +205,7 @@ class JobSortingTest {
                 remote == null ? r.remoteScope() : remote, relocation == null ? r.relocation() : relocation,
                 location, company, title, role, seniority, language == null ? r.language() : language,
                 salary, added, reason, r.reason(), r.companyId(), r.applicationId(),
-                r.sourceUrl(), r.easyApply(), r.duplicateParent(), r.contextForJobId());
+                r.sourceUrl(), r.easyApply(), r.hasGptEvaluation(), r.duplicateParent(), r.contextForJobId());
     }
 
     private static final class Fixture {

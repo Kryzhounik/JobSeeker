@@ -202,6 +202,18 @@
     -fx-fill: white;
 }
 
+.table-row-cell:gpt-evaluated .table-cell.fit-column {
+    -fx-background-color: #d9edff;
+}
+
+.table-row-cell:gpt-evaluated .fit-column .copyable-cell {
+    -fx-text-fill: #111;
+}
+
+.table-row-cell:gpt-evaluated .fit-column .text {
+    -fx-fill: #111;
+}
+
 .text-area {
     -fx-font-family: Consolas, monospace;
     -fx-background-color: white;

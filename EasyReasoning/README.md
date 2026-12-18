@@ -88,8 +88,13 @@ method accepts only two texts and has no database access. The agreed boundary
 for batch operations is described in
 [Architecture](ARCHITECTURE.md#operation-layers-and-batch-ownership).
 Batch callers use `easyReasoning.deduplicateBatch(batchId)` to find and mark
-similar descriptions within a saved batch. Normal workflows and Resume use this
-operation; completed vacancy checks are persisted and skipped on subsequent calls.
+similar descriptions within a saved batch and against historical originals
+collected in the seven days before that batch started (`collection_runs.started_at`).
+The lower date boundary is inclusive; the batch start is exclusive. Historical
+samples must have no duplicate link and be `SAVED` with a saved result or
+`NONRELEVANT`. They are compared only with current-batch vacancies, never
+reprocessed or changed. Normal workflows and Resume use this operation;
+completed vacancy checks are persisted and skipped on subsequent calls.
 With `off`, it skips new comparisons without changing saved links.
 Model errors are reported without stopping batch processing.
 New comparisons are enabled with `dedup.mode=qwen` or disabled with `off` in

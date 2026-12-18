@@ -14,7 +14,7 @@ import java.util.*;
 import java.util.function.BiPredicate;
 import java.util.function.BiConsumer;
 
-/** Synchronous observational deduplication of a saved collection batch. */
+/** Synchronous batch deduplication against current and recent saved descriptions. */
 final class SemanticDuplicateBatch {
     private final Path root;
     private final BiPredicate<String, String> compare;
@@ -40,7 +40,7 @@ final class SemanticDuplicateBatch {
             if (mode.equals("off")) { publish(progress, batchId, 0, 0, "", "Complete"); return; }
             if (!mode.equals("qwen")) throw new IllegalArgumentException("Unsupported dedup.mode: " + mode);
             try (var database = new DeduplicationDatabase(root)) {
-                process(database.loadBatch(batchId), compare,
+                process(database.loadBatch(batchId), database.loadHistory(batchId), compare,
                         (duplicate, original) -> database.saveDecision(batchId, duplicate, original), batchId, progress);
             } finally {
                 try { releaseModel(); }
@@ -65,7 +65,13 @@ final class SemanticDuplicateBatch {
 
     static void process(List<VacancySnapshot> vacancies, BiPredicate<String, String> compare,
                         BiConsumer<Long, Long> save, String batchId, Consumer<ProgressSnapshot> progress) {
-        new BatchRun(vacancies, compare, save, batchId, progress).run();
+        process(vacancies, List.of(), compare, save, batchId, progress);
+    }
+
+    static void process(List<VacancySnapshot> vacancies, List<VacancySnapshot> history,
+                        BiPredicate<String, String> compare, BiConsumer<Long, Long> save,
+                        String batchId, Consumer<ProgressSnapshot> progress) {
+        new BatchRun(vacancies, history, compare, save, batchId, progress).run();
     }
 
     private static Key key(VacancySnapshot vacancy) {
@@ -94,13 +100,17 @@ final class SemanticDuplicateBatch {
         private long completed;
         private String lastPair = "";
 
-        BatchRun(List<VacancySnapshot> vacancies, BiPredicate<String, String> compare,
+        BatchRun(List<VacancySnapshot> vacancies, List<VacancySnapshot> history, BiPredicate<String, String> compare,
                  BiConsumer<Long, Long> save, String batchId, Consumer<ProgressSnapshot> listener) {
             this.vacancies = vacancies;
             this.compare = compare;
             this.save = save;
             this.batchId = batchId;
             this.listener = listener;
+            for (VacancySnapshot sample : history) {
+                Key key = key(sample);
+                if (key != null) samples.computeIfAbsent(key, ignored -> new ArrayList<>()).add(sample);
+            }
         }
 
         void run() {

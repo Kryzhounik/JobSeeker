@@ -220,6 +220,10 @@ def load_jobs(db_path: str | Path, filters_json: str) -> str:
                 parent_job.id AS duplicate_parent_id,
                 jl.score,
                 jl.fit,
+                EXISTS (
+                    SELECT 1 FROM job_gpt_evaluations evaluation
+                    WHERE evaluation.job_id = j.id
+                ) AS has_gpt_evaluation,
                 jl.interest,
                 jl.status,
                 jl.remote_scope,

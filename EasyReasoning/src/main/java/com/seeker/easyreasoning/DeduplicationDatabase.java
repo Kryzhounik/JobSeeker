@@ -34,6 +34,12 @@ final class DeduplicationDatabase implements AutoCloseable {
         }
     }
 
+    List<VacancySnapshot> loadHistory(String batchId) {
+        try (PyObject result = bridge.callMethod("load_history", database, batchId)) {
+            return List.of(new Gson().fromJson(result.getStringValue(), VacancySnapshot[].class));
+        }
+    }
+
     void saveDecision(String batchId, long duplicate, Long original) {
         try (PyObject ignored = bridge.callMethod("save_decision", database, batchId, duplicate, original)) { }
     }

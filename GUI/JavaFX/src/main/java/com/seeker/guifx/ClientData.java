@@ -188,6 +188,7 @@ final class ClientData {
                     text(row, "candidate_fit_reason"), text(row, "company_id"),
                     text(row, "application_id"),
                     text(row, "source_url"), row.path("easy_apply").asInt() == 1,
+                    row.path("has_gpt_evaluation").asInt() == 1,
                     row.path("duplicate_parent").isObject() ? readJob(row.get("duplicate_parent")) : null,
                     null
             );

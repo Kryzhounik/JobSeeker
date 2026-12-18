@@ -64,6 +64,7 @@ final class JobsTableView {
         bind(idColumn, row -> Integer.toString(row.jobId()));
         bind(scoreColumn, JobRecord::score);
         bind(fitColumn, JobRecord::fit);
+        fitColumn.getStyleClass().add("fit-column");
         bind(interestColumn, JobRecord::interest);
         bind(statusColumn, JobRecord::status);
         bind(remoteColumn, JobRecord::remoteScope);
@@ -98,6 +99,8 @@ final class JobsTableView {
                 boolean parent = !empty && job != null && isParent.test(job);
                 pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("duplicate-parent"),
                         parent);
+                pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("gpt-evaluated"),
+                        !empty && job != null && job.hasGptEvaluation());
                 setTooltip(parent ? new Tooltip("Referenced by the duplicates below") : null);
             }
         });

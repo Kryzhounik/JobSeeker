@@ -22,12 +22,14 @@ record JobRecord(
         String applicationId,
         String sourceUrl,
         boolean easyApply,
+        boolean hasGptEvaluation,
         JobRecord duplicateParent,
         Integer contextForJobId
 ) {
     JobRecord asParentFor(int childId) {
         return new JobRecord(jobId, score, fit, interest, status, remoteScope, relocation,
                 location, companyDisplay, title, role, seniority, language, salary, addedAt,
-                reasonCode, reason, companyId, applicationId, sourceUrl, easyApply, null, childId);
+                reasonCode, reason, companyId, applicationId, sourceUrl, easyApply,
+                hasGptEvaluation, null, childId);
     }
 }

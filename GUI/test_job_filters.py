@@ -27,6 +27,9 @@ class JobFiltersTest(unittest.TestCase):
                 candidate_fit_reason_code TEXT, candidate_fit_reason TEXT
             );
             CREATE TABLE applications (id INTEGER PRIMARY KEY, job_id INTEGER);
+            CREATE TABLE job_gpt_evaluations (
+                job_id INTEGER PRIMARY KEY, answer TEXT, evaluated_at TEXT
+            );
             CREATE VIEW job_list AS
                 SELECT j.id AS job_id, 100 AS score, 50 AS fit, 400 AS interest,
                     CASE WHEN j.id IN (2, 4) THEN 'Closed'

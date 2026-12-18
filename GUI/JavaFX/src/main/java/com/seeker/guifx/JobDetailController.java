@@ -182,7 +182,8 @@ public final class JobDetailController {
                     job.role(), job.seniority(), job.language(), job.salary(),
                     job.addedAt(), job.reasonCode(), job.reason(), job.companyId(),
                     job.applicationId(),
-                    job.sourceUrl(), job.easyApply(), job.duplicateParent(), job.contextForJobId()
+                    job.sourceUrl(), job.easyApply(), job.hasGptEvaluation(),
+                    job.duplicateParent(), job.contextForJobId()
             );
             refreshJobs.run();
             if (selectedJob != null

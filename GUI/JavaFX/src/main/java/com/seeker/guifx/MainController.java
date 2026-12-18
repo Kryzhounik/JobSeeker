@@ -75,7 +75,8 @@ public final class MainController {
         backgroundProcesses = new BackgroundProcessPane.Area(backgroundProcessLayer, backgroundProcessDocks);
         tasks = new BackgroundTasks(statusLabel::setText, () -> stage);
         jobActions = new JobActionsController(jobDetailController.actionControls(),
-                backgroundProcesses, jobDetailController::selectedJob, () -> driverApi, statusLabel::setText);
+                backgroundProcesses, jobDetailController::selectedJob, () -> driverApi,
+                statusLabel::setText, this::refreshJobs);
         jobDetailController.configure(() -> clientData, this::refreshJobs, statusLabel::setText,
                 this::openUrl, jobActions);
         jobFiltersController.configure(settingsStore, this::refreshJobs, statusLabel::setText);

@@ -1,8 +1,12 @@
 # EasyReasoning Implementation Plan
 
-Current deduplication work is at stage 2: fit reuse within the batch is implemented
-and code-reviewed, awaiting user validation in a working batch. See the
-[deduplication plan](BACKLOG.md). Database-wide matching has not started.
+Deduplication stage 2 is complete: fit reuse within the batch is implemented,
+code-reviewed, and accepted by the user after use in a working batch. The next
+stage expands matching to saved vacancies gradually by date, starting with a
+one-week window. See the [deduplication plan](BACKLOG.md). That first window is
+implemented and independently code-reviewed, awaiting user evaluation in a
+working batch. Tests were added but not run locally. Wider windows remain
+unassigned.
 
 Follow [ARCHITECTURE.md](ARCHITECTURE.md). These are formal review checkpoints:
 complete one numbered item, report the changes and verification results, then
