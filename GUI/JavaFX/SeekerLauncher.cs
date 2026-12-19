@@ -8,9 +8,10 @@ internal static class SeekerLauncher
     [STAThread]
     private static int Main()
     {
-        string directory = AppDomain.CurrentDomain.BaseDirectory;
+        string guiDirectory = AppDomain.CurrentDomain.BaseDirectory;
+        string directory = Path.Combine(guiDirectory, "JavaFX");
         string jar = Path.Combine(directory, "dist", "seeker-gui-javafx.jar");
-        string root = Path.GetFullPath(Path.Combine(directory, "..", ".."));
+        string root = Path.GetFullPath(Path.Combine(guiDirectory, ".."));
         string runId = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N");
         string log = Path.Combine(directory, "logs", "launch-" + runId + ".log");
         string runtimeJar = null;
@@ -25,7 +26,7 @@ internal static class SeekerLauncher
             if (!File.Exists(javaw))
             {
                 throw new FileNotFoundException("Java runtime not found: " + javaw
-                        + ". Run build_launcher.ps1 with a valid JDK 21 path.");
+                        + ". Set JAVA_HOME or configure GUI/JavaFX/java-home.txt for Java 21.");
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(log));

@@ -47,7 +47,7 @@ Double-click `build.cmd` to run the build and keep its result visible, or use Po
 .\build_launcher.ps1 -JavaHome 'C:\path\to\jdk-21'
 ```
 
-Then double-click `SeekerJobs.exe` in this directory. The build generates this
+Then double-click `GUI/SeekerJobs.exe` (one directory above this project). The build generates this
 GUI's icon from `pink_panther_transparent_final.ico`, installs the backend Maven
 artifacts through `Driver`, then builds the independent GUI project. It creates
 the fat `dist/seeker-gui-javafx.jar`, bundling all Java runtime
@@ -60,7 +60,7 @@ and errors go to a separate `logs/launch-*.log` for each run.
 Rebuild the launcher after changing its C# source or moving the JDK.
 The test run includes native-window checks.
 The existing `-UiSmoke` build option reruns `UiWindowTest` explicitly.
-The script publishes `SeekerJobs.exe` from a compiled staging file. When an older
+The script publishes `GUI/SeekerJobs.exe` from a compiled staging file. When an older
 launcher is still running, its executable is retained under `target/` until it
 can be removed; no second launcher name is required in the GUI directory.
 `SeekerJobs.exe` only launches the last published jar: it does not check sources
@@ -95,7 +95,7 @@ freshness check. It is never called by the EXE or `run.ps1`:
 
 ```powershell
 .\GUI\JavaFX\prepare_runtime.ps1 -Force
-.\GUI\JavaFX\SeekerJobs.exe
+.\GUI\SeekerJobs.exe
 ```
 
 JavaFX is not a child or reactor module of `Driver`. It uses normal Maven

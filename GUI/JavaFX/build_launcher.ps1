@@ -1,6 +1,7 @@
 param(
     [string]$JavaHome = $env:JAVA_HOME,
-    [switch]$UiSmoke
+    [switch]$UiSmoke,
+    [switch]$SkipTests
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,47 +37,49 @@ $env:JAVA_HOME = $javaHomePath
 $env:Path = (Join-Path $javaHomePath "bin") + ";" + $env:Path
 & (Join-Path $directory "create_icon.ps1")
 & (Join-Path $directory "prepare_runtime.ps1") -JavaHome $javaHomePath -MavenCommand $maven -Force
-& $maven -f (Join-Path $directory "pom.xml") test
-if ($LASTEXITCODE -ne 0) { throw "GUI unit tests failed with exit code $LASTEXITCODE." }
-& (Join-Path $directory "src/test/powershell/PrepareRuntimeSmoke.ps1") `
-    -PrepareScript (Join-Path $directory "prepare_runtime.ps1")
+if (-not $SkipTests) {
+    & $maven -f (Join-Path $directory "pom.xml") test
+    if ($LASTEXITCODE -ne 0) { throw "GUI unit tests failed with exit code $LASTEXITCODE." }
+    & (Join-Path $directory "src/test/powershell/PrepareRuntimeSmoke.ps1") `
+        -PrepareScript (Join-Path $directory "prepare_runtime.ps1")
 
-$classpath = (Join-Path $directory "target\test-classes") + ";" + `
-    (Join-Path $directory "dist\seeker-gui-javafx.jar")
-$launcherSmoke = Join-Path $directory "target\LauncherSnapshotSmoke.exe"
-& $compiler /nologo /target:exe /main:LauncherSnapshotSmoke "/out:$launcherSmoke" `
-    /reference:System.Windows.Forms.dll (Join-Path $directory "SeekerLauncher.cs") `
-    (Join-Path $directory "src\test\csharp\LauncherSnapshotSmoke.cs")
-if ($LASTEXITCODE -ne 0) {
-    throw "Launcher snapshot check compilation failed with exit code $LASTEXITCODE."
-}
-& $launcherSmoke (Join-Path $directory "publish_jar.ps1")
-if ($LASTEXITCODE -ne 0) {
-    throw "Launcher snapshot check failed with exit code $LASTEXITCODE."
-}
-& (Join-Path $javaHomePath "bin\java.exe") -cp $classpath com.seeker.guifx.FatJarSmoke
-if ($LASTEXITCODE -ne 0) {
-    throw "Fat GUI jar isolation check failed with exit code $LASTEXITCODE."
-}
-Push-Location $root
-try {
-    & python -m unittest GUI.test_client_data_smoke
+    $classpath = (Join-Path $directory "target\test-classes") + ";" + `
+        (Join-Path $directory "dist\seeker-gui-javafx.jar")
+    $launcherSmoke = Join-Path $directory "target\LauncherSnapshotSmoke.exe"
+    & $compiler /nologo /target:exe /main:LauncherSnapshotSmoke "/out:$launcherSmoke" `
+        /reference:System.Windows.Forms.dll (Join-Path $directory "SeekerLauncher.cs") `
+        (Join-Path $directory "src\test\csharp\LauncherSnapshotSmoke.cs")
     if ($LASTEXITCODE -ne 0) {
-        throw "Client data write check failed with exit code $LASTEXITCODE."
+        throw "Launcher snapshot check compilation failed with exit code $LASTEXITCODE."
     }
-} finally {
-    Pop-Location
-}
+    & $launcherSmoke (Join-Path $directory "publish_jar.ps1")
+    if ($LASTEXITCODE -ne 0) {
+        throw "Launcher snapshot check failed with exit code $LASTEXITCODE."
+    }
+    & (Join-Path $javaHomePath "bin\java.exe") -cp $classpath com.seeker.guifx.FatJarSmoke
+    if ($LASTEXITCODE -ne 0) {
+        throw "Fat GUI jar isolation check failed with exit code $LASTEXITCODE."
+    }
+    Push-Location $root
+    try {
+        & python -m unittest GUI.test_client_data_smoke
+        if ($LASTEXITCODE -ne 0) {
+            throw "Client data write check failed with exit code $LASTEXITCODE."
+        }
+    } finally {
+        Pop-Location
+    }
 
-if ($UiSmoke) {
-    & $maven -f (Join-Path $directory "pom.xml") '-Dtest=UiWindowTest' `
-        '-Dseeker.gui.interactive=true' test
-    if ($LASTEXITCODE -ne 0) { throw "Interactive GUI test failed with exit code $LASTEXITCODE." }
+    if ($UiSmoke) {
+        & $maven -f (Join-Path $directory "pom.xml") '-Dtest=UiWindowTest' `
+            '-Dseeker.gui.interactive=true' test
+        if ($LASTEXITCODE -ne 0) { throw "Interactive GUI test failed with exit code $LASTEXITCODE." }
+    }
 }
 
 $source = Join-Path $directory "SeekerLauncher.cs"
 $icon = Join-Path $directory "SeekerJobsIcon.ico"
-$output = Join-Path $directory "SeekerJobs.exe"
+$output = Join-Path (Split-Path $directory -Parent) "SeekerJobs.exe"
 $stagedLauncher = Join-Path $directory "target\SeekerJobs.exe"
 & $compiler /nologo /target:winexe "/win32icon:$icon" "/out:$stagedLauncher" `
     /reference:System.Windows.Forms.dll $source

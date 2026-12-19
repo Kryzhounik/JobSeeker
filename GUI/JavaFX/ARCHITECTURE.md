@@ -68,6 +68,17 @@ bundle, using file timestamps to skip unchanged inputs unless `-Force` is suppli
 The GUI owns dependency assembly; backend modules need no knowledge of consumers.
 Neither the EXE nor `run.ps1` checks sources or invokes build tools. Both launch
 the last published bundle; source changes take effect only after a separate build.
+The EXE is published at `GUI/SeekerJobs.exe`; its JAR, saved Java path and launch
+logs remain under `GUI/JavaFX/`.
+
+The test workflow always runs unit, browser and GUI suites. After all three pass,
+the default branch can publish a Windows x64 ZIP in GitHub Releases, once per Git
+revision. Release tags and the packaged `version.json` identify that revision.
+`build_launcher.ps1 -SkipTests` reuses the local build steps without repeating the
+completed suites. `package_release.ps1` selects tracked runtime resources and
+the built EXE/JAR; it excludes application data, tests, build tools and local runtime
+paths. Editable configuration examples go under `defaults/`, and profile templates
+remain under `Profile/Template/`. Applying updates and restarting are not implemented.
 
 Each Windows-launcher invocation then copies the published jar to its own directory
 under `%TEMP%/SeekerJobs/` and runs that copy. Source handles permit rename/delete,

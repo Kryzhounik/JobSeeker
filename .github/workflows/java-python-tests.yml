@@ -1,4 +1,4 @@
-name: Tests
+name: Tests and release
 
 on:
   schedule:
@@ -240,3 +240,105 @@ jobs:
           name: gui-test-reports
           path: 'GUI/JavaFX/target/surefire-reports/**/*.xml'
           if-no-files-found: ignore
+
+  windows-release:
+    name: Windows release
+    needs: [unit-tests, browser-tests, gui-tests]
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: windows-2022
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    concurrency:
+      group: windows-release
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: build-${{ github.sha }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      # Tests above always run. Only an already published package skips assembly.
+      - name: Check published revision
+        id: release
+        shell: pwsh
+        run: |
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = "application/vnd.github+json" }
+          $url = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG"
+          $release = $null
+          try {
+            $release = Invoke-RestMethod -Uri $url -Headers $headers
+          } catch {
+            if ([int]$_.Exception.Response.StatusCode -ne 404) { throw }
+          }
+          $published = $null -ne $release -and -not $release.draft
+          if ($published) {
+            foreach ($name in @('SeekerJobs-windows-x64.zip', 'version.json')) {
+              if (-not ($release.assets | Where-Object { $_.name -eq $name -and $_.state -eq 'uploaded' })) {
+                throw "Published release is missing $name"
+              }
+            }
+          }
+          "exists=$($null -ne $release)".ToLowerInvariant() >> $env:GITHUB_OUTPUT
+          "build=$(-not $published)".ToLowerInvariant() >> $env:GITHUB_OUTPUT
+
+      - name: Set up Java 21
+        if: steps.release.outputs.build == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+
+      - name: Configure Maven Central mirror
+        if: steps.release.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$HOME/.m2" | Out-Null
+          @'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-central</id>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          '@ | Set-Content -LiteralPath "$HOME/.m2/settings.xml" -Encoding utf8
+
+      - name: Check release packaging
+        if: steps.release.outputs.build == 'true'
+        shell: pwsh
+        run: ./GUI/JavaFX/src/test/powershell/PackageReleaseSmoke.ps1
+
+      - name: Build Windows application
+        if: steps.release.outputs.build == 'true'
+        shell: pwsh
+        run: ./GUI/JavaFX/build_launcher.ps1 -JavaHome $env:JAVA_HOME -SkipTests
+
+      - name: Package Windows application
+        if: steps.release.outputs.build == 'true'
+        shell: pwsh
+        run: ./GUI/JavaFX/package_release.ps1 -OutputDirectory "$env:GITHUB_WORKSPACE/tmp/release"
+
+      - name: Publish release
+        if: steps.release.outputs.build == 'true'
+        shell: pwsh
+        run: |
+          # A failed upload leaves a draft, which the next successful run can finish.
+          if ('${{ steps.release.outputs.exists }}' -eq 'false') {
+            gh release create $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA `
+              --draft --title "SeekerJobs $($env:GITHUB_SHA.Substring(0, 12))" `
+              --notes "Windows x64 package. Revision: $env:GITHUB_SHA"
+            if ($LASTEXITCODE -ne 0) { throw "Cannot create release draft." }
+          }
+          gh release upload $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --clobber `
+            tmp/release/SeekerJobs-windows-x64.zip tmp/release/version.json
+          if ($LASTEXITCODE -ne 0) { throw "Cannot upload release files." }
+          gh release edit $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw "Cannot publish release." }
