@@ -7,6 +7,12 @@ $ErrorActionPreference = "Stop"
 $directory = $PSScriptRoot
 $root = (Resolve-Path -LiteralPath (Join-Path $directory "..\..")).Path
 if ([string]::IsNullOrWhiteSpace($JavaHome)) {
+    $javaHomeFile = Join-Path $directory "java-home.txt"
+    if (Test-Path -LiteralPath $javaHomeFile) {
+        $JavaHome = (Get-Content -LiteralPath $javaHomeFile -Raw).Trim()
+    }
+}
+if ([string]::IsNullOrWhiteSpace($JavaHome)) {
     throw "Set JAVA_HOME or pass -JavaHome pointing to JDK 21."
 }
 $javaHomePath = (Resolve-Path -LiteralPath $JavaHome).Path
@@ -14,7 +20,13 @@ $javaw = Join-Path $javaHomePath "bin\javaw.exe"
 if (-not (Test-Path -LiteralPath $javaw -PathType Leaf)) {
     throw "Java runtime not found: $javaw"
 }
-$maven = Get-Command mvn.cmd -ErrorAction Stop
+$mavenFile = Join-Path $directory "maven-path.txt"
+$maven = if (Test-Path -LiteralPath $mavenFile) {
+    (Get-Content -LiteralPath $mavenFile -Raw).Trim()
+}
+if ([string]::IsNullOrWhiteSpace($maven) -or -not (Test-Path -LiteralPath $maven -PathType Leaf)) {
+    $maven = (Get-Command mvn.cmd -ErrorAction Stop).Source
+}
 $compiler = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
     throw "C# compiler not found: $compiler"
@@ -23,8 +35,8 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 $env:JAVA_HOME = $javaHomePath
 $env:Path = (Join-Path $javaHomePath "bin") + ";" + $env:Path
 & (Join-Path $directory "create_icon.ps1")
-& (Join-Path $directory "prepare_runtime.ps1") -JavaHome $javaHomePath -MavenCommand $maven.Source -Force
-& $maven.Source -f (Join-Path $directory "pom.xml") test
+& (Join-Path $directory "prepare_runtime.ps1") -JavaHome $javaHomePath -MavenCommand $maven -Force
+& $maven -f (Join-Path $directory "pom.xml") test
 if ($LASTEXITCODE -ne 0) { throw "GUI unit tests failed with exit code $LASTEXITCODE." }
 & (Join-Path $directory "src/test/powershell/PrepareRuntimeSmoke.ps1") `
     -PrepareScript (Join-Path $directory "prepare_runtime.ps1")
@@ -57,7 +69,7 @@ try {
 }
 
 if ($UiSmoke) {
-    & $maven.Source -f (Join-Path $directory "pom.xml") '-Dtest=UiWindowTest' `
+    & $maven -f (Join-Path $directory "pom.xml") '-Dtest=UiWindowTest' `
         '-Dseeker.gui.interactive=true' test
     if ($LASTEXITCODE -ne 0) { throw "Interactive GUI test failed with exit code $LASTEXITCODE." }
 }

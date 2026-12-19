@@ -41,6 +41,8 @@ collection and analysis stages. Mailbox scanning and checkpoint rules are unchan
 
 Install JDK 21 and Maven 3.9 or newer. Build the double-click launcher once:
 
+Double-click `build.cmd` to run the build and keep its result visible, or use PowerShell:
+
 ```powershell
 .\build_launcher.ps1 -JavaHome 'C:\path\to\jdk-21'
 ```
@@ -53,20 +55,18 @@ dependencies instead of loading them from the repository-root `libs/`.
 This lets other Java modules be rebuilt while the GUI stays open on Windows.
 It checks the database connection through jpy, runs small
 GUI feature and FXML checks, and saves the JDK and Maven paths in `java-home.txt`
-and `maven-path.txt`. The launcher leaves no console window. Its startup output,
-build output and errors go to a separate `logs/launch-*.log` for each run.
+and `maven-path.txt`. The launcher leaves no console window. Its startup output
+and errors go to a separate `logs/launch-*.log` for each run.
 Rebuild the launcher after changing its C# source or moving the JDK.
 The test run includes native-window checks.
 The existing `-UiSmoke` build option reruns `UiWindowTest` explicitly.
 The script publishes `SeekerJobs.exe` from a compiled staging file. When an older
 launcher is still running, its executable is retained under `target/` until it
 can be removed; no second launcher name is required in the GUI directory.
-Before each launch, `prepare_runtime.ps1` compares the published jar's timestamp
-with GUI/backend production sources, POMs and module jars. Newer inputs or a
-missing published jar run the existing backend install and GUI package steps;
-otherwise Maven is skipped. Explorer uses the saved Maven path. Build failure stops that launch
-instead of silently using stale code. Python, data and runtime settings stay
-external; startup only prepares the Java build.
+`SeekerJobs.exe` only launches the last published jar: it does not check sources
+or run Maven or PowerShell. After changing Java sources, run the separate build
+script before launching to use those changes. Python, data and runtime settings
+remain external.
 
 Each launch then runs its own temporary copy of the completed fat jar. Rebuilds
 can run while older instances stay open: the next launch uses the refreshed build,
@@ -82,8 +82,16 @@ For development, set `JAVA_HOME`, make sure `mvn.cmd` is on `PATH`, then run:
 .\run.ps1
 ```
 
-`run.ps1` uses the same preparation check as the EXE, then launches a private
-copy of the GUI JAR. To force a refresh from the repository root:
+`run.ps1` also only launches a private copy of the published GUI JAR. To rebuild
+the application and launcher from the repository root:
+
+```powershell
+.\GUI\JavaFX\build_launcher.ps1
+```
+
+To refresh only the Java bundle, `prepare_runtime.ps1` remains a separate build
+entry point. It checks source, POM and artifact timestamps; `-Force` skips that
+freshness check. It is never called by the EXE or `run.ps1`:
 
 ```powershell
 .\GUI\JavaFX\prepare_runtime.ps1 -Force
@@ -92,8 +100,8 @@ copy of the GUI JAR. To force a refresh from the repository root:
 
 JavaFX is not a child or reactor module of `Driver`. It uses normal Maven
 dependencies on Driver API, Collector result types, and Tools, and imports their managed
-versions from the installed Driver POM. The GUI's preparation script installs
-changed backend dependencies automatically before rebuilding the GUI. Maven
+versions from the installed Driver POM. The separate GUI build script installs
+backend dependencies before rebuilding the GUI. Maven
 downloads the JavaFX platform modules on the first build.
 The Python/JNI library paths and database path come from
 `Tools/runtime.properties`. The shared raw-output root comes from

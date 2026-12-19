@@ -26,7 +26,6 @@ if (-not (Test-Path -LiteralPath $javaExecutable -PathType Leaf)) {
 $env:JAVA_HOME = (Resolve-Path -LiteralPath $JavaHome).Path
 $env:Path = (Join-Path $env:JAVA_HOME "bin") + ";" + $env:Path
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..")).Path
-& (Join-Path $PSScriptRoot "prepare_runtime.ps1") -JavaHome $env:JAVA_HOME
 Push-Location $root
 $runtimeDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("SeekerJobs\" + [Guid]::NewGuid().ToString("N"))
 $runtimeJar = Join-Path $runtimeDirectory "seeker-gui-javafx.jar"

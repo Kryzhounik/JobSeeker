@@ -33,7 +33,6 @@ internal static class SeekerLauncher
             {
                 writer.AutoFlush = true;
                 writer.WriteLine("--- " + DateTime.Now.ToString("u") + " ---");
-                PrepareRuntime(directory, javaHome, writer);
                 runtimeJar = CreateRuntimeJar(jar);
                 ProcessStartInfo start = new ProcessStartInfo(javaw, "-jar " + Quote(runtimeJar));
                 start.WorkingDirectory = root;
@@ -56,18 +55,6 @@ internal static class SeekerLauncher
         finally
         {
             if (runtimeJar != null) DeleteRuntimeJar(runtimeJar);
-        }
-    }
-
-    internal static void PrepareRuntime(string directory, string javaHome, TextWriter log)
-    {
-        ProcessStartInfo start = new ProcessStartInfo("powershell.exe",
-                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "
-                + Quote(Path.Combine(directory, "prepare_runtime.ps1")) + " -JavaHome " + Quote(javaHome));
-        start.WorkingDirectory = directory;
-        if (RunLogged(start, log) != 0)
-        {
-            throw new InvalidOperationException("GUI preparation failed; the previous build was not launched.");
         }
     }
 
