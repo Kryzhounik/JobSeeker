@@ -9,6 +9,7 @@ import com.seeker.codex.UsageLimitExceededException;
 public final class ApplierApi {
     private final ApplierRunner runner;
     private final CoverLetterWriter writer;
+    private final PdfTextWriter pdfWriter = new PdfTextWriter();
     public ApplierApi(Path root) {
         this(new ApplierRunner(root), new CoverLetterWriter(root));
         ApplicationLogging.initialize(root);
@@ -27,4 +28,14 @@ public final class ApplierApi {
     }
     public String coverLetter(long id) throws IOException, InterruptedException, UsageLimitExceededException { return writer.generate(id); }
     public Path coverLetter(long id, Path output) throws IOException, InterruptedException, UsageLimitExceededException { return writer.generate(id, output); }
+
+    /**
+     * Writes plain text as PDF, replacing an existing file. The parent directory must exist;
+     * relative paths use the process working directory. Empty text creates one blank page.
+     */
+    public void toFile(String text, Path outputFile) throws IOException {
+        if (text == null) throw new IllegalArgumentException("Expected text to write");
+        if (outputFile == null) throw new IllegalArgumentException("Expected an output file path");
+        pdfWriter.write(text, outputFile);
+    }
 }

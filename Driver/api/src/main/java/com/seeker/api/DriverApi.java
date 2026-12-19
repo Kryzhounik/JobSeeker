@@ -139,6 +139,10 @@ public final class DriverApi {
         return applier.coverLetter(id);
     }
 
+    public void toFile(String text, Path outputFile) throws IOException {
+        applier.toFile(text, outputFile);
+    }
+
     public String evaluateWithChatGPT(String url) throws Exception {
         return chatEvaluator.evaluate(url);
     }

@@ -463,6 +463,12 @@ the discussion.
 
 Implement the requested behavior and the changes necessary to support it.
 
+Compliance changes required by Incremental Architecture Compliance are
+part of the requested task and do not constitute scope expansion.
+
+Minimize changes only among solutions that satisfy all applicable
+requirements and architectural decisions.
+
 Do not treat useful follow-ups, convenience features, or anticipated future
 needs as implied requirements.
 

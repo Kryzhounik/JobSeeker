@@ -16,12 +16,12 @@ class ApplierAdapterTest {
     private static final String URL = "https://example.com/jobs/42";
 
     @Test
-    void legacyUrlIsNormalizedAndPreparationDtoIsSerializedOnce() throws Exception {
+    void bareUrlIsParsedAndPreparationDtoIsSerializedOnce() throws Exception {
         var api = mock(ApplierApi.class);
         when(api.prepare(URL)).thenReturn(new ApplierRunner.Result("filled", "Ready", false));
         var output = new Output();
 
-        int code = run(api, output, ApplierAdapter.arguments(new String[]{URL}));
+        int code = run(api, output, URL);
 
         assertEquals(0, code);
         var dto = JsonParser.parseString(output.stdout()).getAsJsonObject();
@@ -74,7 +74,7 @@ class ApplierAdapterTest {
     @Test
     void malformedCliArgumentsReturnTwoWithoutCallingApi() {
         var api = mock(ApplierApi.class);
-        assertInvalid(api);
+        assertInvalid(api, URL, "extra");
         assertInvalid(api, "prepare");
         assertInvalid(api, "prepare", URL, "extra");
         assertInvalid(api, "cover-letter");
@@ -116,11 +116,50 @@ class ApplierAdapterTest {
     }
 
     @Test
-    void normalizationPreservesExplicitCommandsAndOptions() {
-        assertArrayEquals(new String[]{"prepare", URL}, ApplierAdapter.arguments(new String[]{URL}));
-        assertArrayEquals(new String[]{"prepare", URL}, ApplierAdapter.arguments(new String[]{"prepare", URL}));
-        assertArrayEquals(new String[]{"cover-letter", "42"}, ApplierAdapter.arguments(new String[]{"cover-letter", "42"}));
-        assertArrayEquals(new String[]{"--help"}, ApplierAdapter.arguments(new String[]{"--help"}));
+    void helpListsCommandsWithoutCallingApi() {
+        var api = mock(ApplierApi.class);
+        var output = new Output();
+
+        assertEquals(0, run(api, output, "--help"));
+
+        assertTrue(output.stdout().contains("prepare"));
+        assertTrue(output.stdout().contains("cover-letter"));
+        assertTrue(output.stdout().contains("to-file"));
+        assertEquals("", output.stderr());
+        verifyNoInteractions(api);
+    }
+
+    @Test
+    void explicitPrepareUsesTheSameApi() throws Exception {
+        var api = mock(ApplierApi.class);
+        when(api.prepare(URL)).thenReturn(new ApplierRunner.Result("filled", "Ready", false));
+        var output = new Output();
+
+        assertEquals(0, run(api, output, "prepare", URL));
+
+        assertEquals("filled", JsonParser.parseString(output.stdout()).getAsJsonObject().get("status").getAsString());
+        assertEquals("", output.stderr());
+        verify(api).prepare(URL);
+        verifyNoMoreInteractions(api);
+    }
+
+    @Test
+    void emptyInvocationDoesNotReusePreviousUrl() throws Exception {
+        var api = mock(ApplierApi.class);
+        when(api.prepare(URL)).thenReturn(new ApplierRunner.Result("filled", "Ready", false));
+        when(api.prepare("")).thenThrow(new IllegalArgumentException("Expected an absolute HTTP(S) vacancy URL"));
+        var adapter = new ApplierAdapter(api);
+        var first = new Output();
+        var empty = new Output();
+
+        assertEquals(0, CliRunner.run(adapter, first.out(), first.err(), URL));
+        assertEquals(1, CliRunner.run(adapter, empty.out(), empty.err()));
+
+        assertEquals("", empty.stdout());
+        assertEquals("Expected an absolute HTTP(S) vacancy URL" + System.lineSeparator(), empty.stderr());
+        verify(api).prepare(URL);
+        verify(api).prepare("");
+        verifyNoMoreInteractions(api);
     }
 
     private static int run(ApplierApi api, Output output, String... args) {

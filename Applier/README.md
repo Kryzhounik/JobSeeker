@@ -37,8 +37,8 @@ add choice rules to `prompts/fill_form.md`. `Data/` is excluded from Git.
 `REQUIREMENTS.md` defines the expected behavior. [BACKLOG.md](BACKLOG.md) records
 deferred optimization ideas.
 
-The console performs one operation per process: application preparation or
-standalone cover-letter generation, using the module's CLI handler. See
+The console performs one operation per process: application preparation,
+standalone cover-letter generation, or text export to PDF, using the module's CLI handler. See
 [ARCHITECTURE.md](ARCHITECTURE.md). Access to a running JVM through UDS remains
 deferred and is described in [Tools/ARCHITECTURE.md](../Tools/ARCHITECTURE.md).
 
@@ -87,9 +87,10 @@ Run from the Seeker project root, using Java 21 or newer:
 
 ```powershell
 java -jar Applier/applier.jar "https://www.linkedin.com/jobs/view/1234567890/"
+java -jar Applier/applier.jar to-file "Text to save" "output.pdf"
 ```
 
-The API accepts one positional argument: an absolute HTTP(S) vacancy URL. It uses the existing
+Application preparation accepts one positional argument: an absolute HTTP(S) vacancy URL. It uses the existing
 project files, browser profile, resume, facts, Python runtime, and Codex Proxy.
 The console calls the same `ApplierRunner.run` as the Apply button: Easy Apply
 is skipped, a matching adapter runs first, and Codex runs when there is no adapter.
@@ -110,7 +111,8 @@ Exit code `0` means preparation returned a result (including partially filled
 or skipped). Code `1` means execution failed; the error is
 written to stderr by the shared CliRunner. Code `2` means picocli could not parse the command (missing/extra arguments
 or a value of the wrong type). Invalid operation values, such as a non-HTTP URL
-or a nonpositive jobs.id, are API errors with code `1`. Code `3` means the Codex usage limit was reached.
+or a nonpositive jobs.id, are API errors with code `1`. Calling Applier without
+a URL or subcommand also reaches API validation and returns `1`. Code `3` means the Codex usage limit was reached.
 The console does not change the vacancy's Applied status.
 
 ## Java API

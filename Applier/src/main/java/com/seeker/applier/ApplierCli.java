@@ -13,6 +13,6 @@ public final class ApplierCli {
 
     public static int execute(String[] args) {
         var api = new ApplierApi(Path.of(System.getProperty("seeker.projectRoot", ".")));
-        return CliRunner.run(new ApplierAdapter(api), ApplierAdapter.arguments(args));
+        return CliRunner.run(new ApplierAdapter(api), args);
     }
 }

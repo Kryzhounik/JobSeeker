@@ -55,6 +55,7 @@ class ApplierApiValidationTest {
         }
         assertCliOperationFailure(adapter, "cover-letter", "0");
         assertCliOperationFailure(adapter, "cover-letter", "-1");
+        assertCliOperationFailure(adapter);
 
         verifyNoInteractions(runner);
     }

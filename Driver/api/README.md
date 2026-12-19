@@ -67,6 +67,10 @@ job. Both overloads use ChatEvaluator's common operation. The CLI accepts only U
 `coverLetter(long id)` delegates to Applier and returns the generated cover letter
 as text. The ID is the internal `jobs.id` of a stored vacancy.
 
+`toFile(String text, Path outputFile)` delegates plain-text PDF export to Applier
+and returns `void`. It writes to the supplied path and propagates `IOException`;
+see [Applier](../../Applier/README.md) for CLI usage.
+
 ## CLI
 
 Build and run from the repository root:
@@ -86,6 +90,9 @@ Commands call module CLI handlers in the same JVM, preserving their output,
 diagnostics, and exit codes. Only `apply` and `chat-eval` remove their router
 command name before delegation. Missing or unknown commands return code `2`.
 No child Java process or additional result serialization is used.
+
+`apply to-file <text> <output.pdf>` exports arbitrary plain text as PDF through
+Applier. A successful export returns `0` with no stdout output.
 
 `DriverApi.checkRecommendations()` delegates to Orchestrator and returns its
 `WorkflowResult`: fetch recommendation URLs through Mailer, then run the existing
