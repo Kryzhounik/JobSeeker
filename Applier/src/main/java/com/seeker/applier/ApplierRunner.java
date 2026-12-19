@@ -1,5 +1,7 @@
 package com.seeker.applier;
 
+import com.seeker.runtime.RuntimePaths;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.playwright.Locator;
@@ -196,9 +198,9 @@ public final class ApplierRunner {
     private Result runCodex(String formUrl, int tabIndex, String step,
                             String vacancyLocation, String python)
             throws IOException, InterruptedException, UsageLimitExceededException {
-        Path proxy = projectRoot.resolve("Driver/codex_proxy/metrics_proxy.py");
-        Path instruction = projectRoot.resolve("Applier/prompts/fill_form.md");
-        Path schema = projectRoot.resolve("Applier/result.schema.json");
+        Path proxy = RuntimePaths.resource(projectRoot, "Driver/codex_proxy/metrics_proxy.py");
+        Path instruction = RuntimePaths.resource(projectRoot, "Applier/prompts/fill_form.md");
+        Path schema = RuntimePaths.resource(projectRoot, "Applier/result.schema.json");
         Path resumePdf = projectRoot.resolve("Data/Profile/resume.pdf");
         Path resumeText = projectRoot.resolve("Data/Profile/resume.txt");
         Path candidateProfile = projectRoot.resolve("Data/Profile/resume.ini");
@@ -279,7 +281,7 @@ public final class ApplierRunner {
     }
 
     private Path matchingAdapter(String formUrl) throws IOException {
-        Path adapterDirectory = projectRoot.resolve("Applier/adapters");
+        Path adapterDirectory = RuntimePaths.resource(projectRoot, "Applier/adapters");
         if (!Files.isDirectory(adapterDirectory)) return null;
         String host = URI.create(formUrl).getHost();
         if (host == null) return null;

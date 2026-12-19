@@ -31,13 +31,15 @@ $runtimeDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("SeekerJobs\" +
 $runtimeJar = Join-Path $runtimeDirectory "seeker-gui-javafx.jar"
 try {
     [System.IO.Directory]::CreateDirectory($runtimeDirectory) | Out-Null
-    $inputJar = [System.IO.File]::Open((Join-Path $PSScriptRoot "dist\seeker-gui-javafx.jar"),
+    $inputJar = [System.IO.File]::Open((Join-Path $root "runtime\GUI\JavaFX\dist\seeker-gui-javafx.jar"),
         'Open', 'Read', ([System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete))
     try {
         $outputJar = [System.IO.File]::Create($runtimeJar)
         try { $inputJar.CopyTo($outputJar) } finally { $outputJar.Dispose() }
     } finally { $inputJar.Dispose() }
-    & $javaExecutable -jar $runtimeJar
+    $env:SEEKER_HOME = $root
+    $env:PYTHONPATH = (Join-Path $root "runtime") + ";" + (Join-Path $root "runtime\Driver")
+    & $javaExecutable "-Dseeker.runtime.root=$(Join-Path $root 'runtime')" -jar $runtimeJar
     $exitCode = $LASTEXITCODE
 } finally {
     Pop-Location

@@ -16,5 +16,11 @@
                 </bottom>
             </BorderPane>
         </Tab>
+        <Tab text="Application">
+            <VBox spacing="8">
+                <Button fx:id="updateButton" text="Update application"/>
+                <Label fx:id="updateStatus" wrapText="true"/>
+            </VBox>
+        </Tab>
     </tabs>
 </TabPane>

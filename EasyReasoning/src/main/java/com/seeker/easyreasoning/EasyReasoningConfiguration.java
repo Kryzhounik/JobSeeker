@@ -1,5 +1,7 @@
 package com.seeker.easyreasoning;
 
+import com.seeker.runtime.RuntimePaths;
+
 import com.seeker.easyreasoning.llm.OllamaConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -20,7 +22,7 @@ public class EasyReasoningConfiguration {
     @Bean
     VacancyDescriptionComparator vacancyDescriptionComparator(EasyReasoningService service, Path projectRoot) {
         return new VacancyDescriptionComparator(service,
-                projectRoot.resolve("EasyReasoning/prompts/compare-vacancy-descriptions.md"));
+                RuntimePaths.resource(projectRoot, "EasyReasoning/prompts/compare-vacancy-descriptions.md"));
     }
 
     @Bean
@@ -45,6 +47,6 @@ public class EasyReasoningConfiguration {
         }
         return new VacancyCleaner(Boolean.parseBoolean(value), service,
                 projectRoot.resolve("tmp/easy-reasoning/trimming"),
-                projectRoot.resolve("EasyReasoning/prompts/clean-vacancy.md"));
+                RuntimePaths.resource(projectRoot, "EasyReasoning/prompts/clean-vacancy.md"));
     }
 }

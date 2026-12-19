@@ -49,8 +49,8 @@ The supported desktop launch uses the fat `dist/seeker-gui-javafx.jar`. Maven Sh
 bundles the GUI and its Java runtime dependencies, including Driver modules,
 JavaFX, JPy, and Playwright, into this artifact. Service descriptors are merged
 and dependency signatures/module descriptors are removed. The manifest has no
-external `Class-Path`. Maven publishes the bundled jar to `GUI/JavaFX/dist/` for
-the existing Windows launcher; intermediate and original jars stay in `target/`.
+external `Class-Path`. Maven publishes the build artifact to `GUI/JavaFX/dist/`;
+intermediate and original jars stay in `target/`.
 Publication copies the complete result to a sibling staging file and atomically
 replaces the published jar. Maven clean leaves the last published build intact,
 so launches during a build still have a complete version available.
@@ -68,8 +68,12 @@ bundle, using file timestamps to skip unchanged inputs unless `-Force` is suppli
 The GUI owns dependency assembly; backend modules need no knowledge of consumers.
 Neither the EXE nor `run.ps1` checks sources or invokes build tools. Both launch
 the last published bundle; source changes take effect only after a separate build.
-The EXE is published at `GUI/SeekerJobs.exe`; its JAR, saved Java path and launch
-logs remain under `GUI/JavaFX/`.
+The EXE is published at `GUI/SeekerJobs.exe`. Local builds and release archives
+use the same `runtime/` layout for the JAR, Python modules, prompts, schemas and
+other shipped resources. Editable sources are never installation targets.
+`Data/`, active configuration, saved Java paths and launch logs remain outside
+`runtime/`. Local builds install the assembled runtime; they do not require Git
+releases or run build tools during application startup.
 
 The test workflow always runs unit, browser and GUI suites. After all three pass,
 the default branch can publish a Windows x64 ZIP in GitHub Releases, once per Git
@@ -77,24 +81,41 @@ revision. Release tags and the packaged `version.json` identify that revision.
 `build_launcher.ps1 -SkipTests` reuses the local build steps without repeating the
 completed suites. `package_release.ps1` selects tracked runtime resources and
 the built EXE/JAR; it excludes application data, tests, build tools and local runtime
-paths. Editable configuration examples go under `defaults/`, and profile templates
-remain under `Profile/Template/`. Applying updates and restarting are not implemented.
+paths. Configuration examples and profile templates are shipped under
+`runtime/defaults/` and `runtime/Profile/Template/` respectively.
+
+Config's Application tab downloads the latest published Windows package in a
+dedicated background task. `ApplicationUpdater` owns HTTP, version comparison,
+archive extraction and manifest validation. It stages the complete package under
+`GUI/JavaFX/update/pending` without changing installed files. Failed downloads do
+not become pending updates. No source builds or automatic restarts are involved.
+On the next EXE launch, before starting Java, the launcher applies the pending
+manifest, removes obsolete previously managed runtime files, replaces the EXE
+and runtime resources, then writes `runtime/version.json`. Only `runtime/`
+resources and the bootstrap EXE are update targets. Application data,
+personal profiles and machine-specific paths are not updated. An application
+failure aborts that launch through the existing error handling. `run.ps1` remains
+a development launch path and does not apply pending updates.
 
 Each Windows-launcher invocation then copies the published jar to its own directory
 under `%TEMP%/SeekerJobs/` and runs that copy. Source handles permit rename/delete,
 so publishing while a launch copies the previous version does not block either
-operation. The working directory remains the repository root. The launcher
+operation. The working directory remains the installation home. The launcher
 removes its runtime copy after Java exits; `run.ps1` uses the same isolation.
 Launch logs are separate files in `GUI/JavaFX/logs/`, allowing concurrent runs.
 
-New launches see the latest fully published build. Existing processes retain
-their own build until exit, even while the GUI or backend is rebuilt. There is
+New launches use the assembled runtime. Existing processes retain
+their Java snapshot until exit, even while the GUI or backend is rebuilt. There is
 no forced restart, update lock, or hot code replacement. A direct
 `java -jar GUI/JavaFX/dist/seeker-gui-javafx.jar` bypasses this isolation and must not
 be used for a process that should survive GUI rebuilds. Processes started by
 the old launcher still need one normal close to switch to the new mechanism.
 
-Configuration, database, Python source modules, and Python/JNI installation
-files remain external. The fat jar is not a portable Python/JDK installation.
+The launcher supplies `SEEKER_HOME` for writable data/configuration and
+`seeker.runtime.root` for Java resource lookup and JPy import paths. Python
+derives its code root from the packaged module location and its writable home
+from `SEEKER_HOME`. Direct source/CLI use without these launch settings retains
+its existing paths. Configuration, database and Python/JNI installations remain
+external to the shipped runtime. The fat jar is not a portable Python/JDK installation.
 The optional process-mode Collector starts a separate backend jar and follows
 that process's own packaging and configuration.

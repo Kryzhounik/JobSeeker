@@ -1,11 +1,11 @@
 """JobSeeker defaults for the shared Codex configuration loader."""
 
-from pathlib import Path
+from common.paths import PROJECT_ROOT
 
 from Tools.codex_proxy.settings import Settings, load as load_settings
 
 
-CONFIG_PATH = Path(__file__).with_name("config.ini")
+CONFIG_PATH = PROJECT_ROOT / "Driver/codex_proxy/config.ini"
 
 
 def load(

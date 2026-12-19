@@ -64,9 +64,18 @@ The script publishes `GUI/SeekerJobs.exe` from a compiled staging file. When an 
 launcher is still running, its executable is retained under `target/` until it
 can be removed; no second launcher name is required in the GUI directory.
 `SeekerJobs.exe` only launches the last published jar: it does not check sources
-or run Maven or PowerShell. After changing Java sources, run the separate build
-script before launching to use those changes. Python, data and runtime settings
-remain external.
+or run Maven or PowerShell. After changing Java, Python or shipped resources,
+run the separate build script before launching to use those changes. It assembles
+the JAR, Python, prompts and schemas under the Git-ignored root `runtime/`, using
+the same layout as release packages. Data and active settings remain outside it.
+
+In Config, open Application and press Update application. The download runs in
+the background; its status stays in that tab, including errors or an up-to-date
+result. After "Ready. Restart the application.", close the application and start
+`GUI/SeekerJobs.exe` again. The launcher installs the complete prepared package
+before Java starts, replacing only runtime files and the EXE while preserving
+editable sources, the database, personal profile and local settings.
+No Maven or source checkout is required to download or apply an update.
 
 Each launch then runs its own temporary copy of the completed fat jar. Rebuilds
 can run while older instances stay open: the next launch uses the refreshed build,
@@ -74,7 +83,7 @@ and existing instances keep the old one until exit. Their copies are deleted
 when Java exits. Maven clean keeps the last published jar, and publication
 replaces it atomically only after packaging completes. Processes launched before
 this change need one normal close to switch to this mechanism. Configuration
-and Python modules remain external. See [ARCHITECTURE.md](ARCHITECTURE.md).
+remains external; Python modules come from `runtime/`. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 For development, set `JAVA_HOME`, make sure `mvn.cmd` is on `PATH`, then run:
 
@@ -89,14 +98,11 @@ the application and launcher from the repository root:
 .\GUI\JavaFX\build_launcher.ps1
 ```
 
-To refresh only the Java bundle, `prepare_runtime.ps1` remains a separate build
-entry point. It checks source, POM and artifact timestamps; `-Force` skips that
-freshness check. It is never called by the EXE or `run.ps1`:
-
-```powershell
-.\GUI\JavaFX\prepare_runtime.ps1 -Force
-.\GUI\SeekerJobs.exe
-```
+`prepare_runtime.ps1` remains the lower-level Java build step. It checks source,
+POM and artifact timestamps; `-Force` skips that freshness check. It does not
+install the complete runtime by itself. Use `build.cmd` or `build_launcher.ps1`
+to assemble and install the runnable application. Neither the EXE nor `run.ps1`
+invokes build tools.
 
 JavaFX is not a child or reactor module of `Driver`. It uses normal Maven
 dependencies on Driver API, Collector result types, and Tools, and imports their managed

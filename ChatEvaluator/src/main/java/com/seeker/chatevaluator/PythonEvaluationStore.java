@@ -1,5 +1,7 @@
 package com.seeker.chatevaluator;
 
+import com.seeker.runtime.RuntimePaths;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -65,7 +67,7 @@ final class PythonEvaluationStore implements GptEvaluation.Store {
         }
         ProcessBuilder builder = new ProcessBuilder(
                 runtime.getProperty("python.executable", "python").strip(),
-                root.resolve("Driver/db/gpt_evaluations.py").toString(),
+                RuntimePaths.resource(root, "Driver/db/gpt_evaluations.py").toString(),
                 root.resolve(runtime.getProperty("database.path", "Data/jobs.sqlite")).normalize().toString())
                 .directory(root.toFile()).redirectError(ProcessBuilder.Redirect.INHERIT);
         builder.environment().put("PYTHONIOENCODING", "utf-8");

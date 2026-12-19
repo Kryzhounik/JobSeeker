@@ -42,20 +42,10 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw "GUI unit tests failed with exit code $LASTEXITCODE." }
     & (Join-Path $directory "src/test/powershell/PrepareRuntimeSmoke.ps1") `
         -PrepareScript (Join-Path $directory "prepare_runtime.ps1")
+    & (Join-Path $directory "src/test/powershell/LauncherSnapshotSmoke.ps1")
 
     $classpath = (Join-Path $directory "target\test-classes") + ";" + `
         (Join-Path $directory "dist\seeker-gui-javafx.jar")
-    $launcherSmoke = Join-Path $directory "target\LauncherSnapshotSmoke.exe"
-    & $compiler /nologo /target:exe /main:LauncherSnapshotSmoke "/out:$launcherSmoke" `
-        /reference:System.Windows.Forms.dll (Join-Path $directory "SeekerLauncher.cs") `
-        (Join-Path $directory "src\test\csharp\LauncherSnapshotSmoke.cs")
-    if ($LASTEXITCODE -ne 0) {
-        throw "Launcher snapshot check compilation failed with exit code $LASTEXITCODE."
-    }
-    & $launcherSmoke (Join-Path $directory "publish_jar.ps1")
-    if ($LASTEXITCODE -ne 0) {
-        throw "Launcher snapshot check failed with exit code $LASTEXITCODE."
-    }
     & (Join-Path $javaHomePath "bin\java.exe") -cp $classpath com.seeker.guifx.FatJarSmoke
     if ($LASTEXITCODE -ne 0) {
         throw "Fat GUI jar isolation check failed with exit code $LASTEXITCODE."
@@ -82,7 +72,7 @@ $icon = Join-Path $directory "SeekerJobsIcon.ico"
 $output = Join-Path (Split-Path $directory -Parent) "SeekerJobs.exe"
 $stagedLauncher = Join-Path $directory "target\SeekerJobs.exe"
 & $compiler /nologo /target:winexe "/win32icon:$icon" "/out:$stagedLauncher" `
-    /reference:System.Windows.Forms.dll $source
+    /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll $source
 if ($LASTEXITCODE -ne 0) {
     throw "Launcher compilation failed with exit code $LASTEXITCODE."
 }
@@ -96,4 +86,15 @@ if ([System.IO.File]::Exists($output)) {
     [System.IO.File]::Move($stagedLauncher, $output)
 }
 [System.IO.File]::WriteAllText((Join-Path $directory "java-home.txt"), $javaHomePath)
+$packageOutput = Join-Path $root ("tmp/local-package-" + [Guid]::NewGuid().ToString("N"))
+try {
+    & (Join-Path $directory "package_release.ps1") -OutputDirectory $packageOutput -Install
+} finally {
+    $resolved = [IO.Path]::GetFullPath($packageOutput)
+    $tmp = [IO.Path]::GetFullPath((Join-Path $root "tmp")).TrimEnd('\') + '\'
+    if ($resolved.StartsWith($tmp, [StringComparison]::OrdinalIgnoreCase) -and
+            (Test-Path -LiteralPath $resolved)) {
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}
 Write-Output "Built $output"

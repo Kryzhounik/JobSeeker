@@ -5,10 +5,10 @@ import org.jpy.PyLibInitializer;
 import org.jpy.PyModule;
 import org.jpy.PyObject;
 import com.seeker.logging.PythonLogBridge;
+import com.seeker.runtime.RuntimePaths;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -42,7 +42,7 @@ public final class JpyRuntime {
 
         Path[] resolvedModulePaths = new Path[modulePaths.length];
         for (int index = 0; index < modulePaths.length; index++) {
-            resolvedModulePaths[index] = absolute(modulePaths[index]);
+            resolvedModulePaths[index] = absolute(RuntimePaths.pythonModulePath(modulePaths[index]));
         }
 
         if (!PyLib.isPythonRunning()) {
@@ -59,7 +59,6 @@ public final class JpyRuntime {
                 );
             }
             PyLib.startPython(paths(resolvedModulePaths));
-            MODULE_PATHS.addAll(Arrays.asList(resolvedModulePaths));
         }
 
         for (Path modulePath : resolvedModulePaths) {

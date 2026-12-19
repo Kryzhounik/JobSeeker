@@ -49,6 +49,8 @@ __pycache__/
 # Local GUI build artifacts
 GUI/*.exe
 GUI/~*
+/version.json
+/runtime/
 
 # Local temporary artifacts
 tmp/

@@ -261,6 +261,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      - name: Check launcher and update installation
+        shell: pwsh
+        run: ./GUI/JavaFX/src/test/powershell/LauncherSnapshotSmoke.ps1
+
       # Tests above always run. Only an already published package skips assembly.
       - name: Check published revision
         id: release

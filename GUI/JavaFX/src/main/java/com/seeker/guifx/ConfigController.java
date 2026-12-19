@@ -3,6 +3,7 @@ package com.seeker.guifx;
 import com.seeker.collector.common.CollectionSettings;
 import com.seeker.collector.core.CollectionSettingsLoader;
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -25,6 +26,9 @@ final class ConfigController {
     @javafx.fxml.FXML private BorderPane collectionPane;
     @javafx.fxml.FXML private Button saveButton;
     @javafx.fxml.FXML private Label saveStatus;
+    @javafx.fxml.FXML private Button updateButton;
+    @javafx.fxml.FXML private Label updateStatus;
+    private Task<String> updateTask;
 
     ConfigController(ClientData data, WindowSupport windows, Path collectionSettingsRoot) {
         this.data = data;
@@ -57,6 +61,7 @@ final class ConfigController {
 
     TabPane configContent(List<ConfigEntryDto> rows, CollectionSettings settings) {
         TabPane tabs = WindowSupport.loadView(this, "config-view.fxml");
+        configureUpdate();
         VBox content = filterRows;
         BorderPane collection = collectionPane;
         for (ConfigEntryDto row : rows) {
@@ -99,6 +104,38 @@ final class ConfigController {
         scroll.setFitToWidth(true);
         collection.setCenter(scroll);
         return tabs;
+    }
+
+    private void configureUpdate() {
+        Button button = updateButton;
+        Label status = updateStatus;
+        if (updateTask != null) {
+            button.disableProperty().bind(updateTask.runningProperty());
+            status.textProperty().bind(updateTask.messageProperty());
+        }
+        button.setOnAction(event -> {
+            if (updateTask != null && !updateTask.isDone()) return;
+            Task<String> task = new Task<>() {
+                @Override protected String call() throws Exception {
+                    try {
+                        String result = new ApplicationUpdater(ClientData.findProjectRoot()).download(this::updateMessage);
+                        updateMessage(result);
+                        return result;
+                    } catch (Exception error) {
+                        updateMessage("Update failed: " + error.getMessage());
+                        throw error;
+                    }
+                }
+            };
+            updateTask = task;
+            button.disableProperty().unbind();
+            button.disableProperty().bind(task.runningProperty());
+            status.textProperty().unbind();
+            status.textProperty().bind(task.messageProperty());
+            Thread worker = new Thread(task, "gui-update-download");
+            worker.setDaemon(true);
+            worker.start();
+        });
     }
 
     private record ConfigData(List<ConfigEntryDto> rows, CollectionSettings settings) { }

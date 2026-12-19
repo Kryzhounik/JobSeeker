@@ -1,5 +1,7 @@
 package com.seeker.applier.coverletter;
 
+import com.seeker.runtime.RuntimePaths;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.seeker.codex.CodexClient;
 import com.seeker.logging.LogInput;
@@ -36,14 +38,14 @@ public final class CoverLetterWriter {
         Path input = Files.createTempFile("cover-letter-", ".json");
         try {
             Files.write(input, inputBytes);
-            String response = invokeCodex(List.of(python, root.resolve("Driver/codex_proxy/metrics_proxy.py").toString(),
+            String response = invokeCodex(List.of(python, RuntimePaths.resource(root, "Driver/codex_proxy/metrics_proxy.py").toString(),
                     "--run-id", "cover-letter-" + Instant.now().toEpochMilli(),
                     "--operation", "cover_letter", "--target", Long.toString(jobId),
                     "--reasoning-effort", "xhigh",
                     "--db", database.toString(),
-                    "--instruction", root.resolve("Applier/prompts/cover_letter_prompt.md").toString(),
+                    "--instruction", RuntimePaths.resource(root, "Applier/prompts/cover_letter_prompt.md").toString(),
                     "--input", input.toString(),
-                    "--output-schema", root.resolve("Applier/cover_letter.schema.json").toString(),
+                    "--output-schema", RuntimePaths.resource(root, "Applier/cover_letter.schema.json").toString(),
                     "--context", root.resolve("Data/Profile/resume.txt").toString(),
                     "--context", root.resolve("Data/Profile/candidate_context.txt").toString()));
             var text = json.readTree(response).path("letter");
@@ -56,7 +58,7 @@ public final class CoverLetterWriter {
     @LogOutput(duration = true)
     @LogException
     byte[] loadContext(String python, Path database, long jobId) throws IOException, InterruptedException {
-        Process lookup = new ProcessBuilder(python, root.resolve("Applier/cover_letter_job.py").toString(),
+        Process lookup = new ProcessBuilder(python, RuntimePaths.resource(root, "Applier/cover_letter_job.py").toString(),
                 database.toString(), Long.toString(jobId))
                 .directory(root.toFile()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
         byte[] input = lookup.getInputStream().readAllBytes();
@@ -73,7 +75,7 @@ public final class CoverLetterWriter {
     @LogOutput(duration = true)
     @LogException
     void saveLetter(String python, Path database, long jobId, String letter) throws IOException, InterruptedException {
-        Process save = new ProcessBuilder(python, root.resolve("Applier/cover_letter_job.py").toString(),
+        Process save = new ProcessBuilder(python, RuntimePaths.resource(root, "Applier/cover_letter_job.py").toString(),
                 database.toString(), Long.toString(jobId), "--save")
                 .directory(root.toFile()).redirectError(ProcessBuilder.Redirect.INHERIT)
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();

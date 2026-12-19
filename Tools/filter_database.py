@@ -15,9 +15,10 @@ from collector.filtering.linkedin_filter import FilterResult
 from collector.filtering.linkedin_filter import Vacancy
 from collector.filtering.linkedin_filter import VacancyFilter
 from db.migrate import migrate_database
+from common.paths import DATA_ROOT
 
 
-DB_PATH = ROOT / "Data" / "jobs.sqlite"
+DB_PATH = DATA_ROOT / "jobs.sqlite"
 PREVIEW_REJECTION_RULES = frozenset({"title_blocked", "company_blacklisted"})
 CONTENT_REJECTION_RULES = frozenset(
     {"hard_blocked_technology", "hard_language_requirement"}

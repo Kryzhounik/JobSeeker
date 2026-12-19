@@ -317,6 +317,8 @@ final class ClientData {
     }
 
     static Path findProjectRoot() {
+        String home = System.getenv("SEEKER_HOME");
+        if (home != null && !home.isBlank()) return Path.of(home).toAbsolutePath().normalize();
         try {
             Path codeLocation = Path.of(
                     ClientData.class.getProtectionDomain().getCodeSource()

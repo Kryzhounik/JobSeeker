@@ -208,7 +208,12 @@ class CollectionSettingsPaneTest {
                 var config = new ConfigController(null, windowsSupport, tempDir);
                 try {
                     var tabs = config.configContent(List.of(), saved);
-                    assertEquals(List.of("Filters", "Collection"), tabs.getTabs().stream().map(Tab::getText).toList());
+                    assertEquals(List.of("Filters", "Collection", "Application"), tabs.getTabs().stream().map(Tab::getText).toList());
+                    var updateContent = (Parent) tabs.getTabs().get(2).getContent();
+                    Button update = (Button) updateContent.lookup("#updateButton");
+                    assertNotNull(update);
+                    assertNotNull(update.getOnAction());
+                    assertFalse(update.isDisabled());
                     tabs.getSelectionModel().select(1);
                     new Scene(tabs, 820, 760);
                     tabs.applyCss(); tabs.layout();

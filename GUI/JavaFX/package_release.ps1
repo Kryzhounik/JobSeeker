@@ -1,4 +1,4 @@
-param([string]$OutputDirectory)
+param([string]$OutputDirectory, [switch]$Install)
 
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "../..")).Path
@@ -37,30 +37,43 @@ foreach ($relative in $tracked) {
     if ($name -match '^(README|ARCHITECTURE|REQUIREMENTS|BACKLOG|ISSUES|PLAN|EXPERIMENTS|AGENTS)\.md$') { continue }
     if ($name -like 'test_*') { continue }
     if ([IO.Path]::GetExtension($relative) -notin @('.py', '.mjs', '.js', '.sql', '.json', '.md', '.ini', '.properties', '.txt', '.example')) { continue }
-    $destination = $relative
+    $destination = "runtime/$relative"
     if ($relative -match '^Driver/collector/config/|^Driver/codex_proxy/config\.ini$|^Driver/analyzer/config/execution\.ini$|^EasyReasoning/easy-reasoning\.properties$') {
-        $destination = "defaults/$relative"
+        $destination = "runtime/defaults/$relative"
     }
     Copy-PackageFile $relative $destination
 }
 Copy-PackageFile "GUI/SeekerJobs.exe" "GUI/SeekerJobs.exe"
-Copy-PackageFile "GUI/JavaFX/dist/seeker-gui-javafx.jar" "GUI/JavaFX/dist/seeker-gui-javafx.jar"
+Copy-PackageFile "GUI/JavaFX/dist/seeker-gui-javafx.jar" "runtime/GUI/JavaFX/dist/seeker-gui-javafx.jar"
 
 $commit = & git -C $root rev-parse HEAD
 if ($LASTEXITCODE -ne 0) { throw "Cannot determine the package revision." }
 $files = @(Get-ChildItem -LiteralPath $package -Recurse -File | ForEach-Object {
     $_.FullName.Substring($package.Length + 1).Replace('\', '/')
-}) + @('version.json')
+}) + @('runtime/version.json')
 $version = [ordered]@{
-    version = "build-$commit"
+    version = if ($Install) { "local-$commit" } else { "build-$commit" }
     commit = $commit
     files = @($files | Sort-Object)
 }
-$versionFile = Join-Path $package "version.json"
+$versionFile = Join-Path $package "runtime/version.json"
 [IO.File]::WriteAllText($versionFile, ($version | ConvertTo-Json -Depth 3), [Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath $versionFile -Destination (Join-Path $output "version.json")
 
-# Archive entries are relative to the application root, ready for a future updater.
+if ($Install) {
+    $runtime = Join-Path $root "runtime"
+    if (Test-Path -LiteralPath $runtime) {
+        if ((Get-Item -LiteralPath $runtime).FullName -ne $runtime) {
+            throw "Unexpected runtime installation path: $runtime"
+        }
+        Remove-Item -LiteralPath $runtime -Recurse -Force
+    }
+    Move-Item -LiteralPath (Join-Path $package "runtime") -Destination $runtime
+    Write-Output "Installed runtime at $runtime"
+    return
+}
+
+# Archive entries are relative to the installation home, not the source tree.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = Join-Path $output "SeekerJobs-windows-x64.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($package, $archive)

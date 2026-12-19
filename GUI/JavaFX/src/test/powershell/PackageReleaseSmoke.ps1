@@ -76,19 +76,19 @@ try {
     try {
         $entryNames = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') } | Sort-Object)
         $required = @(
-            "GUI/SeekerJobs.exe", "GUI/JavaFX/dist/seeker-gui-javafx.jar", "GUI/client_data.py",
-            "Driver/db/schema.sql", "Driver/db/migrations/001_initial.sql",
-            "Driver/analyzer/sample_module.py", "Driver/codex_proxy/prompt.md",
-            "Profile/Template/resume.md", "defaults/Driver/codex_proxy/config.ini", "version.json"
+            "GUI/SeekerJobs.exe", "runtime/GUI/JavaFX/dist/seeker-gui-javafx.jar", "runtime/GUI/client_data.py",
+            "runtime/Driver/db/schema.sql", "runtime/Driver/db/migrations/001_initial.sql",
+            "runtime/Driver/analyzer/sample_module.py", "runtime/Driver/codex_proxy/prompt.md",
+            "runtime/Profile/Template/resume.md", "runtime/defaults/Driver/codex_proxy/config.ini", "runtime/version.json"
         )
         foreach ($path in $required) { Assert-Contains $entryNames $path "Archive is missing $path." }
         $excluded = @(
-            "Data/private.db", "Driver/analyzer/tests/example.py", "Tools/runtime.properties",
+            "Data/private.db", "runtime/Data/private.db", "runtime/Driver/analyzer/tests/example.py", "runtime/Tools/runtime.properties",
             "GUI/JavaFX/java-home.txt", "GUI/JavaFX/build.cmd", "GUI/JavaFX/build_launcher.ps1",
-            "Driver/analyzer/untracked.py", "Driver/codex_proxy/config.ini"
+            "runtime/Driver/analyzer/untracked.py", "runtime/Driver/codex_proxy/config.ini", "GUI/client_data.py"
         )
         foreach ($path in $excluded) { Assert-Excludes $entryNames $path "Archive unexpectedly contains $path." }
-        $versionEntry = $archive.GetEntry("version.json")
+        $versionEntry = $archive.GetEntry("runtime/version.json")
         $reader = [IO.StreamReader]::new($versionEntry.Open())
         try { $archivedVersion = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
     } finally { $archive.Dispose() }
@@ -100,6 +100,20 @@ try {
     $externalVersion = Get-Content -LiteralPath (Join-Path $output "version.json") -Raw | ConvertFrom-Json
     if (($externalVersion | ConvertTo-Json -Depth 4 -Compress) -ne ($archivedVersion | ConvertTo-Json -Depth 4 -Compress)) {
         throw "External and archived version.json differ."
+    }
+
+    Set-FixtureFile "runtime/Driver/obsolete.py" "obsolete deployed code"
+    & (Join-Path $fixture "GUI/JavaFX/package_release.ps1") -Install -OutputDirectory (Join-Path $fixture "local-build") | Out-Null
+    if (-not (Test-Path -LiteralPath (Join-Path $fixture "runtime/GUI/client_data.py"))) {
+        throw "Local build did not install the packaged Python runtime."
+    }
+    if (Test-Path -LiteralPath (Join-Path $fixture "runtime/Driver/obsolete.py")) {
+        throw "Local build retained an obsolete runtime file."
+    }
+    if ((Get-Content -LiteralPath (Join-Path $fixture "GUI/client_data.py") -Raw) -ne "fixture" -or
+            (Get-Content -LiteralPath (Join-Path $fixture "Tools/runtime.properties") -Raw) -ne "excluded local runtime" -or
+            (Get-Content -LiteralPath (Join-Path $fixture "Data/private.db") -Raw) -ne "excluded data") {
+        throw "Local runtime installation modified source, settings or data."
     }
 
     $missingJarOutput = Join-Path $fixture "missing-jar-release"

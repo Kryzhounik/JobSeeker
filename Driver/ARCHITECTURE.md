@@ -187,6 +187,15 @@ JPy использует один встроенный интерпретато�
 `raw.directory` находится в `Driver/collector/config/collector.properties`;
 каждый источник сохраняет файлы в своём подкаталоге `<source>/pages/`.
 
+## Desktop Runtime
+
+Desktop builds separate writable installation data from shipped code. The
+Git-ignored `runtime/` contains Java, Python and application resources; updates
+never target editable sources, `Data/` or active configuration. The launcher
+sets `SEEKER_HOME` to the existing installation home and `seeker.runtime.root`
+to the resource root. Shared Java/Python path handling preserves those two
+roots; direct source/CLI use retains its existing paths.
+
 ## AspectJ
 
 Backend использует AspectJ с post-compile weaving. Annotation processing
